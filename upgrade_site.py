@@ -10,6 +10,8 @@ delete this file.
   - all pages:        taxonomy and data in the menu, v1.1
   - home:             text and pipeline as the atlas works now, cards for the new pages
   - species explorer: class / order / family link to the taxonomy, related species,
+                      'recordings only' label for species with sounds but no studies,
+                      photos chosen by fetch_media.py, a Videos & links tab,
                       Methods filter in the papers, spectrograms in the recordings,
                       species_explorer.html#parus_major opens a species
   - graph explorer:   group species by order or family, or link species studied together
@@ -496,7 +498,7 @@ const qualityLabel = q => q === 'research' ? 'research grade' : q === 'needs_id'
 
 
 def two_levels():
-    """papers 'to check' (species or topic only in the abstract) apart from the confident ones"""
+    """papers 'to check' (groups D1, D2, E of METHODS.md) apart from the confident ones"""
     patch('species_explorer.html', 'let evLevel', [
         ("""let evFilter = 'all';""", """let evFilter = 'all';
 let evLevel = 'sure';     // confident papers, or the ones still to check"""),
@@ -505,13 +507,190 @@ let evLevel = 'sure';     // confident papers, or the ones still to check"""),
          """      const nChk = sorted.filter(p => p.check).length;
       const lv = (evLevel === 'sure' && nChk === sorted.length) ? 'check' : evLevel;
       if (nChk) html += `<div class="ev-chips">${[['sure','Confident',sorted.length-nChk],['check','To check',nChk]]
-        .map(([k,l,n]) => `<button class="ev-chip ${lv===k?'on':''}" onclick="evLevel='${k}';rtab('evidence')" title="${k==='check'?'the species or the topic appears only in the abstract: found automatically, not yet checked':'species and topic in the title, or checked by hand'}">${l} (${n})</button>`).join('')}</div>`;
-      if (nChk && lv === 'check') html += `<p style="font-size:12px;color:var(--hint);margin:.2rem 0 .8rem">These papers name the species or the topic only in the abstract. They were found automatically and may include passing mentions.</p>`;
+        .map(([k,l,n]) => `<button class="ev-chip ${lv===k?'on':''}" onclick="evLevel='${k}';rtab('evidence')" title="${k==='check'?'found automatically, not yet checked by hand: the species is named only in the abstract, or the title uses a word with other meanings too':'species and topic in the title, or checked by hand'}">${l} (${n})</button>`).join('')}</div>`;
+      if (nChk && lv === 'check') html += `<p style="font-size:12px;color:var(--hint);margin:.2rem 0 .8rem">Found automatically, not yet checked by hand. In these papers the species is named only in the abstract, or the title uses a word with other meanings too (acoustic, display, alarm, pheromone and others), or the study is clinical or veterinary. Some may not be about the communication of this species.</p>`;
       const levelled = nChk ? sorted.filter(p => !!p.check === (lv === 'check')) : sorted;
       const nM = levelled.filter(isMethods).length;
       if (nM) html += `<div class="ev-chips">${[['all','All',levelled.length],['comm','Communication',levelled.length-nM],['methods','Methods',nM]]"""),
         ("""      const shown = (!nM || evFilter === 'all') ? sorted : sorted.filter(p => (evFilter === 'methods') === isMethods(p));""",
          """      const shown = (!nM || evFilter === 'all') ? levelled : levelled.filter(p => (evFilter === 'methods') === isMethods(p));"""),
+    ])
+
+
+def check_texts():
+    """sites upgraded before December 2026: the To check texts describe groups D1, D2 and E"""
+    patch('species_explorer.html', 'a word with other meanings too', [
+        ("the species or the topic appears only in the abstract: found automatically, not yet checked", "found automatically, not yet checked by hand: the species is named only in the abstract, or the title uses a word with other meanings too"),
+        ("These papers name the species or the topic only in the abstract. They were found automatically and may include passing mentions.", "Found automatically, not yet checked by hand. In these papers the species is named only in the abstract, or the title uses a word with other meanings too (acoustic, display, alarm, pheromone and others), or the study is clinical or veterinary. Some may not be about the communication of this species."),
+    ])
+
+
+def recordings_only():
+    """species with recordings but no study of their communication found yet: a label on the
+    card and on the page, a filter, and an explanation in the evidence tab"""
+    patch('species_explorer.html', 'stg-rec', [
+        (""".stg-has{""", """.stg-rec{border-color:rgba(233,185,73,.35);color:#e9b949;background:rgba(233,185,73,.08)}
+.recn{padding:1.6rem 1.8rem;background:var(--surface);border:1px solid rgba(233,185,73,.3);border-radius:10px;color:var(--muted);font-size:13px;line-height:1.6}
+.recn b{color:#e9b949;font-weight:500}
+.recn button{margin-top:.9rem;font:inherit;font-size:12px;padding:5px 14px;border-radius:99px;border:1px solid rgba(233,185,73,.45);background:rgba(233,185,73,.08);color:#e9b949;cursor:pointer}
+.stg-has{"""),
+        ("""    <button class="fchip" data-f="Arachnida">spiders</button>
+  </div>""", """    <button class="fchip" data-f="Arachnida">spiders</button>
+    <button class="fchip" data-f="rec-only" title="species with recordings, but no study of their communication found yet">&#9834; recordings only</button>
+  </div>"""),
+        ("""image_url: '', paper_count: sp.papers.length, vocalisations: sp.voc,""",
+         """image_url: '', paper_count: sp.papers.length, rec_count: (sp.recordings||[]).length, vocalisations: sp.voc,"""),
+        ("""  const visible = activeFilter === 'all' ? sps : sps.filter(sp => sp.class_ === activeFilter);""",
+         """  const visible = activeFilter === 'all' ? sps
+    : activeFilter === 'rec-only' ? sps.filter(sp => !sp.paper_count && sp.rec_count)
+    : sps.filter(sp => sp.class_ === activeFilter);"""),
+        ("""          ${sp.paper_count ? `<span class="stg stg-has">${sp.paper_count} paper${sp.paper_count>1?'s':''}</span>` : ''}""",
+         """          ${sp.paper_count ? `<span class="stg stg-has">${sp.paper_count} paper${sp.paper_count>1?'s':''}</span>`
+            : sp.rec_count ? `<span class="stg stg-rec" title="recordings, but no study of its communication found yet">&#9834; recordings only</span>` : ''}"""),
+        ("""          ${sp.conservation_status ? `<span class="bdg ba">${sp.conservation_status}</span>` : ''}""",
+         """          ${sp.conservation_status ? `<span class="bdg ba">${sp.conservation_status}</span>` : ''}
+          ${!sp.paper_count && sp.audio.recordings.length ? `<span class="bdg stg-rec" title="recordings, but no study of its communication found yet">&#9834; recordings only</span>` : ''}"""),
+        ("""      html += `<div class="nop">No peer-reviewed papers indexed for <em>${sp.common_name_en}</em> yet.</div>`;""",
+         """      const nRec = (sp.audio?.recordings || []).length;
+      html += nRec
+        ? `<div class="recn"><b>&#9834; Recordings only.</b> No study of the communication of <em>${sp.scientific_name}</em> was found yet in OpenAlex or Europe PMC, searching its scientific name, older names, other spellings and common names. The atlas keeps it for its ${nRec} recording${nRec>1?'s':''}: a species that can be heard, but whose communication has not been studied, or not in the journals these sources cover.<br><button onclick="jumpToMedia('')">listen to the recordings &rarr;</button></div>`
+        : `<div class="nop">No peer-reviewed papers indexed for <em>${sp.common_name_en}</em> yet.</div>`;"""),
+    ])
+
+
+def media_resources():
+    """photos chosen by fetch_media.py (no more requests to Wikipedia for every card at
+    once); at the bottom of the media tab, the Wikimedia Commons videos and the links to
+    Macaulay Library, eBird, FishBase sounds and Animal Diversity Web"""
+    patch('species_explorer.html', 'function videosHtml', [
+        (""".stg-has{""", """.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:.6rem 0 1rem}
+.vcard{display:block;text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.vcard:hover{border-color:var(--amber)}
+.vthumb{position:relative;aspect-ratio:16/9;background:var(--surface2)}
+.vthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.vplay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.vdur{position:absolute;right:6px;bottom:6px;font-size:11px;background:rgba(0,0,0,.65);color:#fff;padding:1px 6px;border-radius:4px}
+.vt{font-size:12px;padding:8px 10px 2px;line-height:1.35}
+.vm{font-size:10px;color:var(--hint);padding:0 10px 8px}
+.reslist a{display:block;padding:9px 12px;margin:6px 0;border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--text);font-size:13px}
+.reslist a:hover{border-color:var(--amber)}
+.reslist a span{display:block;font-size:11px;color:var(--hint);margin-top:2px}
+.stg-has{"""),
+        ("""    const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(wiki));
+    const d = await r.json();
+    _imgCache[wiki] = d.thumbnail?.source || null;
+  } catch(e) { _imgCache[wiki] = null; }
+  return _imgCache[wiki];""",
+         """    const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(wiki));
+    if (!r.ok) return null;                 // busy or missing: it is asked again another time
+    const d = await r.json();
+    _imgCache[wiki] = d.thumbnail?.source || null;
+  } catch(e) { return null; }
+  return _imgCache[wiki];"""),
+        ("""  // Fetch images async for each card
+  visible.forEach(async sp => {
+    const raw = EMBEDDED_DB.find(s => s.sci.toLowerCase().replace(/ /g,'_') === sp.species_id);
+    if (!raw?.wiki) return;
+    const img = await fetchWikiImg(raw.wiki);
+    const thumb = document.getElementById('thumb-' + sp.species_id);
+    if (thumb && img) {
+      thumb.innerHTML = `<img src="${img}" loading="lazy" alt="${sp.common_name_en}" style="width:100%;height:100%;object-fit:cover;display:block;opacity:.85;position:absolute;inset:0">`;
+    }
+  });
+}""", """  // images: the photo chosen by fetch_media.py; for a species without one, Wikipedia is
+  // asked only when its card comes into view, a few at a time
+  visible.forEach(sp => {
+    const raw = rawById(sp.species_id);
+    if (raw?.img) setThumb(sp.species_id, raw.img, sp.common_name_en);
+    else if (raw?.wiki && thumbObserver()) thumbObserver().observe(document.getElementById('thumb-' + sp.species_id));
+  });
+}
+
+function rawById(id) {
+  if (!window._rawById) {
+    window._rawById = {};
+    EMBEDDED_DB.forEach(s => { window._rawById[s.sci.toLowerCase().replace(/ /g, '_')] = s; });
+  }
+  return window._rawById[id];
+}
+function setThumb(id, url, alt) {
+  const thumb = document.getElementById('thumb-' + id);
+  if (thumb && url && !thumb.querySelector('img'))      // over the placeholder, which shows again if it fails
+    thumb.insertAdjacentHTML('beforeend', `<img src="${url}" loading="lazy" decoding="async" alt="${alt}" onerror="this.remove()" style="width:100%;height:100%;object-fit:cover;display:block;opacity:.85;position:absolute;inset:0">`);
+}
+function pumpWiki() {
+  const q = window._wikiQueue || (window._wikiQueue = []);
+  window._wikiBusy = window._wikiBusy || 0;
+  while (window._wikiBusy < 4 && q.length) {
+    const [id, wiki, alt] = q.shift();
+    window._wikiBusy++;
+    fetchWikiImg(wiki).then(u => setThumb(id, u, alt)).finally(() => { window._wikiBusy--; pumpWiki(); });
+  }
+}
+function thumbObserver() {
+  if (window._thumbObs === undefined)
+    window._thumbObs = 'IntersectionObserver' in window ? new IntersectionObserver(entries => entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      window._thumbObs.unobserve(e.target);
+      const id = e.target.id.slice(6), raw = rawById(id);
+      if (raw?.wiki) { (window._wikiQueue = window._wikiQueue || []).push([id, raw.wiki, raw.en || '']); pumpWiki(); }
+    }), {rootMargin: '300px'}) : null;
+  return window._thumbObs;
+}"""),
+        ("""  const imgUrl = await fetchWikiImg(raw.wiki) || '';""",
+         """  const imgUrl = raw.img_l || raw.img || await fetchWikiImg(raw.wiki) || '';"""),
+        ("""    image: { url: imgUrl, source: 'Wikimedia Commons', license: '' },""",
+         """    image: { url: imgUrl, source: raw.img_src || 'Wikipedia', license: raw.img_credit || '', page: raw.img_page || '' },"""),
+        ("""    papers: raw.papers, paper_count: raw.papers.length,""",
+         """    papers: raw.papers, paper_count: raw.papers.length,
+    videos: raw.videos || [], links: raw.links || {},"""),
+        ("""    ? `<img class="spi" src="${sp.image.url}" alt="${sp.common_name_en}">`""",
+         """    ? `<img class="spi" src="${sp.image.url}" alt="${sp.common_name_en}" onerror="this.style.visibility='hidden'">`"""),
+        ("""  html += `</div>`;
+  tc.innerHTML = html;
+  initSpectrograms(tc);
+}""", """  html += `</div>`;
+  html += videosHtml(sp);
+  tc.innerHTML = html;
+  initSpectrograms(tc);
+}
+
+// ── VIDEOS AND LINKS (fetch_media.py), at the bottom of the media tab ───────
+function videosHtml(sp) {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const dur = s => s ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : '';
+  const vids = sp.videos || [], L = sp.links || {};
+  let html = '';
+  if (vids.length) {
+    html += `<div class="cs"><div class="cl" style="margin-top:1.4rem">videos</div>`;
+    html += `<div class="vgrid">` + vids.map(v => `<a class="vcard" href="${esc(v.page)}" target="_blank" rel="noopener">
+        <div class="vthumb">${v.thumb ? `<img src="${esc(v.thumb)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
+          <span class="vplay">&#9654;</span>${v.dur ? `<span class="vdur">${dur(v.dur)}</span>` : ''}</div>
+        <div class="vt">${esc(v.title)}</div>
+        <div class="vm">${Math.max(v.w, v.h) >= 1080 ? 'HD · ' : ''}${esc(v.licence)}${v.artist ? ' · ' + esc(v.artist) : ''}</div></a>`).join('') + `</div>
+      <p class="ws">From Wikimedia Commons, with free licences: at least 640 &times; 360 pixels, with sound, 5 seconds to 10 minutes. They open on Commons.</p></div>`;
+  }
+  const res = [];
+  if (L.ebird) {
+    res.push([`https://search.macaulaylibrary.org/catalog?taxonCode=${esc(L.ebird)}&mediaType=video&sort=rating_rank_desc`,
+              'Macaulay Library, videos', 'Cornell Lab of Ornithology, the best rated first']);
+    res.push([`https://search.macaulaylibrary.org/catalog?taxonCode=${esc(L.ebird)}&mediaType=audio&sort=rating_rank_desc`,
+              'Macaulay Library, sound recordings', 'the best rated first']);
+    res.push([`https://ebird.org/species/${esc(L.ebird)}`, 'eBird', 'species page, maps and observations']);
+  }
+  if (L.fishbase && L.fishbase_sounds)
+    res.push([`https://www.fishbase.se/physiology/FishSoundsList.php?id=${esc(L.fishbase)}`, 'FishBase, sounds of this fish',
+              `${L.fishbase_sounds} recording${L.fishbase_sounds > 1 ? 's' : ''}`]);
+  if (L.adw)
+    res.push([`https://animaldiversity.org/accounts/${esc(L.adw)}/`, 'Animal Diversity Web',
+              'species account, with a section on communication and perception']);
+  if (res.length)
+    html += `<div class="cs"><div class="cl" style="margin-top:1.4rem">more on this species</div><div class="reslist">` +
+      res.map(r => `<a href="${r[0]}" target="_blank" rel="noopener">${r[1]} &rarr;<span>${r[2]}</span></a>`).join('') + `</div></div>`;
+  return html;
+}"""),
+        ("""Source: ${sp.image.source||'Wikimedia Commons'} · ${sp.image.license||'see source'}""",
+         """Source: ${sp.image.page ? `<a href="${sp.image.page}" target="_blank" rel="noopener">${sp.image.source}</a>` : (sp.image.source||'Wikipedia')} · ${sp.image.license||'see source'}"""),
     ])
 
 
@@ -536,6 +715,33 @@ def tidy_taxonomy():
         done.append('species_explorer.html (taxonomy, %d orders renamed)' % fixed)
 
 
+# English names that were wrong (typos, a Spanish name, the name of another species).
+# The English name is also searched in the papers: "Golden Bell Frog" brought papers on
+# the green and golden bell frog (Ranoidea aurea) to Ranoidea raniformis.
+NAME_FIXES = {
+    'Neotibicen canicularis': ('God-day Cicada', 'Dog-day Cicada'),
+    'Neotibicen linnei': ('Angled Harvestfly', "Linne's Cicada"),
+    'Phaneroptera sparsa': ('Arabian Sickle Bush-cricke', 'Arabian Sickle Bush-cricket'),
+    'Sclerophrys gutturalis': ('Gutteral Toad', 'Guttural Toad'),
+    'Zhangixalus moltrechti': ("Moltrech's Green Flying Frog", "Moltrecht's Green Treefrog"),
+    'Tamias merriami': ('Ardilla Listada De Merriam', "Merriam's Chipmunk"),
+    'Ranoidea raniformis': ('Golden Bell Frog', 'Growling Grass Frog'),
+    'Petaurus notatus': ('Inland Sugar Glider', "Krefft's Glider"),
+}
+
+
+def fix_names():
+    html, species, eq, end = atlas.load_species()
+    fixed = 0
+    for sp in species:
+        old_new = NAME_FIXES.get(sp.get('sci'))
+        if old_new and sp.get('en') == old_new[0]:
+            sp['en'] = old_new[1]; fixed += 1
+    if fixed:
+        atlas.save_species(html, species, eq, end)
+        done.append('species_explorer.html (%d English names corrected)' % fixed)
+
+
 def new_classes():
     """crustaceans and spiders: a filter on the species page and a colour in the taxonomy"""
     patch('species_explorer.html', 'data-f="Malacostraca"', [
@@ -547,6 +753,24 @@ def new_classes():
     patch('taxonomy.html', "Malacostraca:'", [
         ("""Cephalopoda:'#d88fc4'}""", """Cephalopoda:'#d88fc4',Malacostraca:'#6cc4d8',Arachnida:'#c9a27a'}"""),
     ])
+
+
+def favicon():
+    """the logo (the tree with three birds) as the icon of the browser tab: favicon.ico
+    (16, 32 and 48 pixels) and apple-touch-icon.png (180 pixels) in outputs/"""
+    if not (OUT / 'favicon.ico').exists():
+        print('outputs/favicon.ico is missing: extract the zip in the project folder first')
+        return
+    tags = ('<link rel="icon" href="%sfavicon.ico" sizes="16x16 32x32 48x48">\n'
+            '<link rel="apple-touch-icon" href="%sapple-touch-icon.png">\n</head>')
+    for p in sorted(OUT.glob('*.html')):
+        patch(p.name, 'rel="icon"', [('</head>', tags % ('', ''))])
+    root = OUT.parent / 'index.html'                  # the address without /outputs/
+    if root.exists():
+        h = root.read_text(encoding='utf-8')
+        if 'rel="icon"' not in h and h.count('</head>') == 1:
+            root.write_text(h.replace('</head>', tags % ('outputs/', 'outputs/')), encoding='utf-8')
+            done.append('index.html (icon)')
 
 
 def visit_counter(code):
@@ -566,13 +790,18 @@ def visit_counter(code):
 
 if __name__ == '__main__':
     visit_counter('zoelogo')                     # GoatCounter: https://zoelogo.goatcounter.com
+    favicon()
     for p in ('index.html', 'species_explorer.html', 'literature.html', 'graph_explorer.html', 'compare.html', 'giants.html'):
         if (OUT / p).exists():
             menu(p)
     species_page()
     recordings_page()
     two_levels()
+    check_texts()
+    recordings_only()
+    media_resources()
     tidy_taxonomy()
+    fix_names()
     new_classes()
     taxonomy_page()
     graph_page()

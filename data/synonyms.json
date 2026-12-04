@@ -14,9 +14,6 @@
       "Dryobates villosus",
       "Picoides villosus"
     ],
-    "Hyla chrysoscelis": [
-      "Dryophytes chrysoscelis"
-    ],
     "Dryophytes versicolor": [
       "Hyla versicolor"
     ],
@@ -104,9 +101,6 @@
     ],
     "Urocitellus richardsonii": [
       "Spermophilus richardsonii"
-    ],
-    "Megaderma lyra": [
-      "Lyroderma lyra"
     ],
     "Leptuca pugilator": [
       "Uca pugilator"
@@ -310,6 +304,30 @@
     ],
     "Pelophylax ridibundus": [
       "Rana ridibunda"
+    ],
+    "Chelus fimbriata": [
+      "Chelus fimbriatus"
+    ],
+    "Phylloscopus sibilatrix": [
+      "Phylloscopus sibillatrix"
+    ],
+    "Dryophytes chrysoscelis": [
+      "Hyla chrysoscelis"
+    ],
+    "Stegastes partitus": [
+      "Pomacentrus partitus"
+    ],
+    "Carlito syrichta": [
+      "Tarsius syrichta"
+    ],
+    "Lyroderma lyra": [
+      "Megaderma lyra"
+    ],
+    "Ascarosepion apama": [
+      "Sepia apama"
+    ],
+    "Minuca pugnax": [
+      "Uca pugnax"
     ]
   },
   "common_names": {
@@ -1022,11 +1040,6 @@
       "Hylaria viridis",
       "Rana arborea",
       "Rana viridis"
-    ],
-    "Hyla chrysoscelis": [
-      "Hyla femoralis chrysoscelis",
-      "Hyla versicolor chrysoscelis",
-      "Hyla versicolor sandersi"
     ],
     "Hyla intermedia": [
       "Hyla arborea intermedia",
@@ -2480,12 +2493,6 @@
       "Abrornis inornata",
       "Phylloscopus superciliosus",
       "Regulus inornatus"
-    ],
-    "Phylloscopus sibillatrix": [
-      "Motacilla sibilatrix",
-      "Motacilla spec",
-      "Rhadina sibilatrix",
-      "Sylvia sylvicola"
     ],
     "Phylloscopus trochiloides": [
       "Acanthiza trochiloides",
@@ -4792,9 +4799,6 @@
     "Tapirus terrestris": [
       "Hippopotamus terrestris"
     ],
-    "Tarsius syrichta": [
-      "Tarsius syrichta syrichta"
-    ],
     "Tarsius tarsier": [
       "Didelphys macrotarsos",
       "Lemur podje",
@@ -5009,10 +5013,6 @@
       "Batrachus tau",
       "Gadus tau",
       "Opsanus cerapalus"
-    ],
-    "Pomacentrus partitus": [
-      "Eupomacentrus partitus",
-      "Pomacentrus freemani"
     ],
     "Alle alle": [
       "Mergulus melanoleucos",
@@ -5398,11 +5398,6 @@
       "Myotis spelaeus",
       "Myotis submarinus",
       "Myotis typus"
-    ],
-    "Megaderma lyra": [
-      "Encheira lyra caurina",
-      "Megaderma spectrum",
-      "Vespertilio carnatica"
     ],
     "Urocitellus richardsonii": [
       "Arctomys richardsonii",
@@ -5866,12 +5861,349 @@
       "Sepioteuthis sieboldi",
       "Sepioteuthis sinensis"
     ],
-    "Sepia apama": [
+    "Octopus tetricus": [
+      "Octopus gibbsi"
+    ],
+    "Phylloscopus sibilatrix": [
+      "Motacilla sibilatrix",
+      "Motacilla spec",
+      "Rhadina sibilatrix",
+      "Sylvia sylvicola"
+    ],
+    "Dryophytes chrysoscelis": [
+      "Hyla femoralis chrysoscelis",
+      "Hyla versicolor chrysoscelis",
+      "Hyla versicolor sandersi"
+    ],
+    "Stegastes partitus": [
+      "Eupomacentrus partitus",
+      "Pomacentrus freemani"
+    ],
+    "Carlito syrichta": [
+      "Tarsius syrichta syrichta"
+    ],
+    "Lyroderma lyra": [
+      "Encheira lyra caurina",
+      "Megaderma spectrum",
+      "Vespertilio carnatica"
+    ],
+    "Ascarosepion apama": [
       "Amplisepia parysatis",
       "Sepia palmata"
     ],
-    "Octopus tetricus": [
-      "Octopus gibbsi"
+    "Acrocephalus orientalis": [],
+    "Streptopelia orientalis": [
+      "Columba orientalis"
+    ],
+    "Poecile gambeli": [
+      "Parus gambeli"
+    ],
+    "Grallina cyanoleuca": [
+      "Corvus cyanoleucus"
+    ],
+    "Eupsittula canicularis": [
+      "Eupsittula canicularis canicularis",
+      "Psittacus canicularis"
+    ],
+    "Dicrurus adsimilis": [],
+    "Athene cunicularia": [
+      "Glaucidium dickinsoni",
+      "Otus providentiae",
+      "Speotyto cunicularia",
+      "Speotyto cunicularia cunicularia",
+      "Strix cunicularia"
+    ],
+    "Petrochelidon pyrrhonota": [
+      "Hirundo albifrons",
+      "Hirundo pyrrhonota",
+      "Hirundo pyrrhonota pyrrhonota",
+      "Petrochelidon albifrons"
+    ],
+    "Clamator glandarius": [
+      "Cuculus glandarius"
+    ],
+    "Parus cinereus": [],
+    "Erignathus barbatus": [
+      "Phoca barbata",
+      "Phoca lepechenii",
+      "Phoca leporina",
+      "Phoca naurica",
+      "Phoca nautica",
+      "Phoca parsonii"
+    ],
+    "Lasiurus borealis": [
+      "Atalapha borealis",
+      "Vespertilio borealis"
+    ],
+    "Trachops cirrhosus": [],
+    "Myotis septentrionalis": [
+      "Vespertilio gryphus septentrionalis"
+    ],
+    "Ziphius cavirostris": [
+      "Aliama desmarestii",
+      "Aliama indica",
+      "Choneziphius indicus",
+      "Delphinorhynchus australis",
+      "Delphinus desmaresti",
+      "Delphinus philippii",
+      "Epiodon australe",
+      "Epiodon australis",
+      "Epiodon chathamensis",
+      "Epiodon chathamiensis",
+      "Epiodon cryptodon",
+      "Epiodon desmarestii",
+      "Epiodon heraultii",
+      "Epiodon patachonicum",
+      "Hyperodon semijunctus"
+    ],
+    "Peponocephala electra": [
+      "Delphinus fusiformis",
+      "Delphinus pectoralis",
+      "Electra asia",
+      "Electra electra",
+      "Electra fusiformis",
+      "Electra obtusa",
+      "Lagenorhynchus asia",
+      "Lagenorhynchus electra",
+      "Lagenorhynchus fusiformis",
+      "Lagenorhynchus pectoralis",
+      "Phocoena pectoralis"
+    ],
+    "Macaca nemestrina": [
+      "Macaca brachyurus",
+      "Macaca broca",
+      "Macaca carpolegus",
+      "Macaca fusca",
+      "Macaca libidinosus",
+      "Macaca longicruris",
+      "Macaca maimon",
+      "Macaca nemestrina nucifera",
+      "Macaca nucifera",
+      "Macaca platypygos",
+      "Macacus brachyurus",
+      "Macacus nemestrinus",
+      "Pithecus maimon",
+      "Simia carpolegus",
+      "Simia fusca"
+    ],
+    "Mesoplodon densirostris": [
+      "Delphinus densirostris",
+      "Dioplodon densirostris",
+      "Dioplodon sechellensis",
+      "Mesodiodon densirostre",
+      "Nodus densirostris",
+      "Ziphius densirostris",
+      "Ziphius sechellensis",
+      "Ziphius seychellensis"
+    ],
+    "Phocoenoides dalli": [
+      "Phocaena dalli",
+      "Phocoena dalli"
+    ],
+    "Phyllostomus hastatus": [],
+    "Myotis macrodactylus": [],
+    "Phoca largha": [
+      "Callocephalus largha",
+      "Pagomys largha",
+      "Phoca chorisii",
+      "Phoca insularis",
+      "Phoca nummularis",
+      "Phoca ochotensis",
+      "Phoca ochotensis macrodens",
+      "Phoca petersi",
+      "Phoca vitulina largha"
+    ],
+    "Gazella subgutturosa": [
+      "Antilope subgutturosa"
+    ],
+    "Perimyotis subflavus": [],
+    "Nycticeius humeralis": [],
+    "Kogia sima": [
+      "Callignathus simus",
+      "Physeter simus"
+    ],
+    "Panthera onca": [
+      "Felis augustus",
+      "Felis listai",
+      "Felis onca",
+      "Felis onca boliviensis",
+      "Felis onca coxi",
+      "Felis onca ucayalae",
+      "Felis veronis",
+      "Iemish listai",
+      "Panthera augusta",
+      "Panthera onca augusta",
+      "Uncia augusta"
+    ],
+    "Neophocaena phocaenoides": [
+      "Delphinapterus molagan",
+      "Delphinus melas",
+      "Delphinus phocaenoides",
+      "Neomeris kurrachiensis",
+      "Neomeris melas",
+      "Neomeris phocaenoides",
+      "Neophocaena phocaenoides phocaenoides",
+      "Neophocaena phocoenoides",
+      "Nomerus melus",
+      "Phaoecana phocaenoides",
+      "Phocaena phocaenoides",
+      "Phocoena phocaenoides"
+    ],
+    "Stenella coeruleoalba": [
+      "Clymene burmeisteri",
+      "Clymene dorides",
+      "Clymene euphrosyne",
+      "Clymenia aesthenops",
+      "Clymenia burmeisteri",
+      "Clymenia crotaphisca",
+      "Clymenia crotaphiscus",
+      "Clymenia dorides",
+      "Clymenia esthenops",
+      "Clymenia euphrosyne",
+      "Clymenia euphrosynoides",
+      "Clymenia novaezelandiae",
+      "Clymenia styx",
+      "Delphinus amphitriteus",
+      "Delphinus asthenops"
+    ],
+    "Pusa hispida": [
+      "Callocephalus dimidiatus",
+      "Callocephalus hispidus",
+      "Phoca dimidiata",
+      "Phoca hispida"
+    ],
+    "Odocoileus hemionus": [
+      "Cariacus ensifer",
+      "Cervus hemionus",
+      "Dama ensifer",
+      "Dama hemionus",
+      "Odocoileus cascensis",
+      "Odocoileus columbianus",
+      "Odocoileus ensifer"
+    ],
+    "Balaenoptera borealis": [
+      "Balaena sulcata arctica",
+      "Balaenoptera alba",
+      "Balaenoptera arctica",
+      "Balaenoptera iwasi",
+      "Balaenoptera laticeps",
+      "Balaenoptera schlegelii",
+      "Balaenoptera schlegellii",
+      "Balaenoptera swinhoei alba",
+      "Balena rostrata",
+      "Belaenoptera schlegeli",
+      "Physalus iwasi",
+      "Pterobalaena alba",
+      "Pterobalaena schlegeli",
+      "Pterobalaena schlegeli alba",
+      "Rorqualus borealis"
+    ],
+    "Lagenorhynchus albirostris": [
+      "Delphinus albirostris",
+      "Delphinus ibseni",
+      "Delphinus pseudotursio",
+      "Delphinus tursio",
+      "Lagenodelphis albirostris"
+    ],
+    "Mesocricetus auratus": [
+      "Cricetus auratus"
+    ],
+    "Cervus canadensis": [],
+    "Arctocephalus gazella": [
+      "Arctocephalus gazella arnuxii",
+      "Arctocephalus tropicalis gazella",
+      "Arctophoca gazella"
+    ],
+    "Bairdiella chrysoura": [
+      "Bairdiella chrysura",
+      "Bodianus argyroleucus",
+      "Bodianus exiguus",
+      "Bodianus pallidus",
+      "Dipterodon chrysourus",
+      "Perca punctatus"
+    ],
+    "Cynoscion nebulosus": [
+      "Otolithus carolinensis",
+      "Otolithus nebulosus"
+    ],
+    "Pogonias cromis": [
+      "Labrus cromis",
+      "Pogonathus courbina",
+      "Pogonias courbina",
+      "Pogonias fasciatus",
+      "Sciaena barbata"
+    ],
+    "Melanogrammus aeglefinus": [
+      "Aeglefinus linnei",
+      "Gadus aeglefinus",
+      "Melanogrammes aeglefinus",
+      "Morhua aeglefinus"
+    ],
+    "Argyrosomus regius": [
+      "Argyrosomus procerus",
+      "Cheilodipterus aquila",
+      "Perca luth",
+      "Perca regia",
+      "Perca vanloo",
+      "Sciaena aquila",
+      "Sciaena regius"
+    ],
+    "Opsanus beta": [
+      "Batrachus tau beta",
+      "Opsanus brasiliensis",
+      "Opsanus vandeuseni"
+    ],
+    "Locusta migratoria": [],
+    "Culex quinquefasciatus": [
+      "Chrysoconops acer",
+      "Culex acer",
+      "Culex aestuans",
+      "Culex albolineatus",
+      "Culex anxifer",
+      "Culex aseyehae",
+      "Culex autumnalis",
+      "Culex barbarus",
+      "Culex cartroni",
+      "Culex christophersii",
+      "Culex cingulatus",
+      "Culex cubensis",
+      "Culex didieri",
+      "Culex doleschallii",
+      "Culex fatigans"
+    ],
+    "Antheraea polyphemus": [
+      "Phalaena polyphemus",
+      "Telea polyphemus"
+    ],
+    "Teleogryllus commodus": [
+      "Acheta servillii",
+      "Gryllulus commodus",
+      "Gryllus carbonarius",
+      "Gryllus commodus",
+      "Gryllus fuliginosus",
+      "Gryllus servillii"
+    ],
+    "Gryllus fultoni": [],
+    "Crotalus viridis": [
+      "Crotalinus viridis",
+      "Crotalus confluentus nuntius",
+      "Crotalus lecontei",
+      "Crotalus viridis viridis"
+    ],
+    "Anolis sagrei": [
+      "Anolis greyi",
+      "Anolis ordinatus",
+      "Anolis sagrae",
+      "Anolis stejnegeri",
+      "Dactyloa sagraei",
+      "Dracontura catenata",
+      "Norops sagrai",
+      "Norops sagrei"
+    ],
+    "Minuca pugnax": [
+      "Gelasimus pugnax",
+      "Ocypoda pusilla",
+      "Uca pugnax"
     ]
   }
 }

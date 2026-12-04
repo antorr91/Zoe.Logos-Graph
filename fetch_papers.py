@@ -107,9 +107,14 @@ def search_titles(query):
 
 
 EPMC = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search?'
-EPMC_COMM = ('vocal* OR call OR calls OR song* OR acoustic* OR sound* OR communicat* OR display* OR '
-             'alarm OR pheromone* OR echolocat* OR playback OR courtship OR gesture* OR whistle* OR '
-             'chorus OR signal*')
+def _epmc(words):
+    return '(TITLE:(%s) OR ABSTRACT:(%s))' % (' OR '.join(words), ' OR '.join(words))
+
+
+# the same rule as the OpenAlex search (atlas.COMM_QUERY), with the fields of Europe PMC
+EPMC_COMM = '(%s OR (%s AND %s) OR (%s AND %s))' % (
+    _epmc(atlas.QUERY_CLEAR), _epmc(atlas.QUERY_AMBIGUOUS), _epmc(atlas.QUERY_COMMUNICATION),
+    _epmc(atlas.QUERY_BEHAVIOUR), _epmc(atlas.QUERY_COMMUNICATION + ['signal', 'signals', 'signaling', 'signalling']))
 EPMC_SKIP = {'preprint', 'published erratum', 'comment', 'editorial', 'letter', 'retraction of publication',
              'retracted publication', 'news'}
 
@@ -147,8 +152,8 @@ def europepmc_empty(species, papers, syn, state, shown, key):
     new, failed = set(), 0
     for s in todo:
         ns = atlas.search_names(s, syn, True)
-        q = '(%s) AND (TITLE:(%s) OR ABSTRACT:(%s)) AND NOT SRC:PPR' % (
-            ' OR '.join('TITLE:"%s" OR ABSTRACT:"%s"' % (n, n) for n in ns), EPMC_COMM, EPMC_COMM)
+        q = '(%s) AND %s AND NOT SRC:PPR' % (
+            ' OR '.join('TITLE:"%s" OR ABSTRACT:"%s"' % (n, n) for n in ns), EPMC_COMM)
         cursor, ok = '*', True
         for _ in range(3):                            # at most 300 results
             data = atlas.get_json(EPMC + urlencode({'query': q, 'resultType': 'core', 'format': 'json',
@@ -189,7 +194,9 @@ def new_papers(species, papers, syn, since, state, new):
     done = set(state.get('comm_searched') or [])
     rescued = set(state.get('rescue_searched') or [])     # few papers: searched once with every name
     titled = set(state.get('title_searched') or [])       # no papers: searched once by title alone
-    key = lambda s: '|'.join([s['sci']] + sorted((syn.get('manual') or {}).get(s['sci'], [])))
+    # the names a species is searched with: when they change (a synonym is added, a new
+    # spelling is known) the species with few papers are searched again
+    key = lambda s: '|'.join(atlas.search_names(s, syn, True))
     shown = {}
     for p in papers.values():
         if p.get('status') == 'species':
@@ -198,11 +205,23 @@ def new_papers(species, papers, syn, since, state, new):
     todo = species[:args.limit] if args.limit else species
     if args.only_empty:
         todo = [s for s in todo if shown.get(s['sci'], 0) == 0]
+    # the species never searched in depth (the new ones) come first: if the daily budget
+    # ends, they are not the ones left out
+    todo = sorted(todo, key=lambda s: s['sci'] in done)
+    # a run stopped by the budget: the next one goes on from where it stopped, without
+    # searching again the species already searched for the same period
+    rnd = state.get('round') or {}
+    searched = set(rnd.get('searched') or []) if rnd.get('since') == since else set()
+    if searched:
+        print('  going on from the last run: %d species already searched' % len(searched))
     new |= europepmc_empty(todo, papers, syn, state, shown, key)
     found = len(new)
     for i, s in enumerate(todo, 1):
         wide = shown.get(s['sci'], 0) < 5 and key(s) not in rescued   # again if synonyms were added
         deep = wide or s['sci'] not in done
+        bare = shown.get(s['sci'], 0) == 0 and key(s) not in titled
+        if s['sci'] in searched and not deep and not bare:
+            continue
         ns = atlas.search_names(s, syn, wide)
         works = search('(%s)' % ' OR '.join('"%s"' % n for n in ns), since, deep)
         if works is None:                             # OR query refused: one name at a time
@@ -211,7 +230,6 @@ def new_papers(species, papers, syn, since, state, new):
                 print('  search failed for %s, it will be tried again next time' % s['sci'])
                 continue
             works = [w for part in parts for w in part or []]
-        bare = shown.get(s['sci'], 0) == 0 and key(s) not in titled
         if bare:
             works += search_titles('(%s)' % ' OR '.join('"%s"' % n for n in atlas.search_names(s, syn, True)))
         for w in works:
@@ -232,6 +250,8 @@ def new_papers(species, papers, syn, since, state, new):
         if bare:
             titled.add(key(s))
             state['title_searched'] = sorted(titled)
+        searched.add(s['sci'])
+        state['round'] = {'since': since, 'searched': sorted(searched)}
         if i % 50 == 0:
             print('  %d/%d species, %d new papers' % (i, len(todo), found))
     print('new papers: %d' % found)
@@ -367,6 +387,7 @@ def main():
     atlas.save_papers(papers)
     if complete and not args.no_new and not args.limit and not args.only_empty:
         state['papers_since'] = atlas.today()
+        state.pop('round', None)                      # the next run starts a new period
     state['papers_checked'] = atlas.today()
     atlas.write_json(atlas.STATE, state)
     print('papers: %d papers (%+d)' % (len(papers), len(papers) - n0))

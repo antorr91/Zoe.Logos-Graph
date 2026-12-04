@@ -20,6 +20,26 @@ RULES
      Papers naming the species in the title stay on its page meanwhile
   6. data/curation.csv always wins (doi, species, decision = keep | remove, note)
 
+WHAT IS SHOWN
+  Every link gets a group, from the title and abstract (the words are in atlas.py:
+  CLEAR, AMBIGUOUS, BEHAVIOUR, COMMUNICATION):
+    A   species in the title + a clear word in the title (song, call, hearing)
+    B   species in the title + an ambiguous word in the title (acoustic, pheromone,
+        "sexual signal") + a word of communication in title or abstract
+    C   species in the title + a behaviour in the title (mate choice, territorial)
+        + a word of communication or "signal" in title or abstract
+    F   confirmed by hand in curation.csv
+    D1  species in the title + an ambiguous word or a behaviour, not confirmed
+    D2  as D1, in a clinical, veterinary or toxicology study
+    D3  species in the title, no word of communication in the title
+    E   species named only in the abstract
+  A, B, C, F are shown as Confident; D1, D2, E are shown under To check (not yet
+  verified); D3 is not shown, and stays in the archive with its group ('excluded').
+  A link marked correct in the review (python make_review.py) becomes F. A whole
+  group of To check becomes Confident if its precision, measured on a random sample
+  checked by hand (python make_review.py --validate), starts at 90% or more (the
+  lower end of the 95% interval, data/validation.json).
+
 Run from the PROJECT ROOT.
 
   python assign_species.py              dry run -> reports/attribution_changes.csv
@@ -106,6 +126,39 @@ def assign(p, names):
     return [], 'general', 'no atlas species named'
 
 
+def link_group(in_title, title, abstract):
+    """the group of a species-paper link (see WHAT IS SHOWN); title and abstract
+    without the species names"""
+    if not in_title:
+        return 'E'
+    t, a = atlas.CELLULAR.sub(' ', title), atlas.CELLULAR.sub(' ', abstract)
+    if atlas.CLEAR_RX.search(t):
+        return 'A'
+    amb, beh = atlas.AMBIGUOUS_RX.search(t), atlas.BEHAVIOUR_RX.search(t)
+    if not (amb or beh):
+        return 'D3'
+    text = t + ' ' + a
+    if atlas.CLINICAL_RX.search(text):
+        return 'D2'
+    comm = atlas.COMMUNICATION_RX.search(text)
+    if amb and comm:
+        return 'B'
+    if beh and (comm or atlas.SIGNAL_RX.search(text)):
+        return 'C'
+    return 'D1'
+
+
+CONFIDENT, TO_CHECK = ('A', 'B', 'C', 'F'), ('D1', 'D2', 'E')
+PROMOTE_AT = 0.90
+
+
+def validated_groups():
+    """the To check groups whose measured precision is high enough to count as confident"""
+    v = atlas.read_json(atlas.PROJ / 'data' / 'validation.json', {})
+    return {g for g, r in (v.get('groups') or {}).items()
+            if g in TO_CHECK and (r.get('low') or 0) >= PROMOTE_AT}
+
+
 def main():
     html, species, eq, end = atlas.load_species()
     papers = atlas.load_papers()
@@ -113,6 +166,9 @@ def main():
         raise SystemExit('No papers found in data/archive/ (or data/papers.json): nothing changed.')
     names = atlas.SpeciesNames(species)
     cur = read_curation()
+    promoted = validated_groups()
+    if promoted:
+        print('groups counted as confident after the hand check: %s' % ', '.join(sorted(promoted)))
     before = collections.defaultdict(set)
     for s in species:
         for p in s.get('papers') or []:
@@ -135,12 +191,25 @@ def main():
                 status = 'species'
             elif status == 'species':
                 status = 'general'
+        # the group of every link: Confident (sure), To check (check) or excluded (D3)
+        for old in ('sure', 'tier', 'check', 'excluded', 'groups'):
+            p.pop(old, None)
+        if sp:
+            in_title = names.find(p['title'])
+            t_plain, a_plain = names.strip(p['title']), names.strip(p['abstract'])
+            group = {x: 'F' if c.get(x) == 'keep' else link_group(x in in_title, t_plain, a_plain) for x in sp}
+            p['groups'] = dict(sorted(group.items()))
+            p['sure'] = sorted(x for x, g in group.items() if g in CONFIDENT or g in promoted)
+            check = {x: g for x, g in sorted(group.items()) if g in TO_CHECK and g not in promoted}
+            excluded = {x: g for x, g in sorted(group.items()) if g == 'D3'}
+            if check:
+                p['check'] = check
+            if excluded:
+                p['excluded'] = excluded
+            sp = p['sure'] + sorted(check)
+            if status == 'species' and not sp:
+                status = 'unconfirmed'                    # only excluded links: on no page
         p['species'], p['status'], p['why'] = sorted(sp), status, why
-        # confident: the species is named in the title and the title is about communication
-        # (or hearing), or you confirmed it in curation.csv; the others are 'to check'
-        in_title = names.find(p['title']) if sp else set()
-        t_core = atlas.comm_terms(names.strip(p['title']))[0] if sp else set()
-        p['sure'] = sorted(x for x in sp if c.get(x) == 'keep' or (x in in_title and t_core))
         text = p['title'] + ' ' + p['abstract']
         p['themes'] = atlas.themes_of(text) if p.get('abstract_full') else \
             sorted(set(p.get('themes') or []) | set(atlas.themes_of(text)))
@@ -148,16 +217,21 @@ def main():
             trash(p)
         stats[status] += 1
 
-    after = collections.defaultdict(set)
+    after = collections.defaultdict(set)              # links shown on the species pages
+    groups = collections.Counter()
     for doi, p in papers.items():
         for s in p['species']:
             after[s].add(doi)
+        groups['confident'] += len(p.get('sure') or [])
+        for g in list((p.get('check') or {}).values()) + list((p.get('excluded') or {}).values()):
+            groups[g] += 1
 
     rows = []
     for s in sorted(set(before) | set(after)):
         for doi in sorted(before[s] - after[s]):
             p = papers.get(doi, {})
-            where = ', '.join(p.get('species') or []) or p.get('status', 'dropped')
+            where = ('excluded (%s)' % p['excluded'][s] if s in (p.get('excluded') or {})
+                     else ', '.join(p.get('species') or []) or p.get('status', 'dropped'))
             rows.append(['removed', s, where, p.get('why', ''), doi, p.get('title', '')])
         for doi in sorted(after[s] - before[s]):
             p = papers[doi]
@@ -173,9 +247,10 @@ def main():
     print('species-paper links: %d (before %d)   removed %d, added %d  -> reports/attribution_changes.csv'
           % (n_links, sum(len(v) for v in before.values()),
              sum(r[0] == 'removed' for r in rows), sum(r[0] == 'added' for r in rows)))
-    sure = sum(len(p.get('sure') or []) for p in papers.values() if p.get('status') == 'species')
-    print('confident links: %d, to check: %d (review them with: python make_review.py)'
-          % (sure, sum(len(v) for v in after.values()) - sure))
+    print('confident: %d links   to check: %d (D1 %d, D2 %d, E %d)   excluded D3: %d'
+          % (groups['confident'], groups['D1'] + groups['D2'] + groups['E'],
+             groups['D1'], groups['D2'], groups['E'], groups['D3']))
+    print('  review them with: python make_review.py   measure them with: python make_review.py --validate')
     print('species without papers: %d' % sum(1 for s in species if not after[s['sci']]))
     with open(atlas.REPORTS / 'few_papers.csv', 'w', encoding='utf-8', newline='') as f:
         w = csv.writer(f)                              # to decide: search them better, or leave them out
@@ -192,7 +267,7 @@ def main():
     for s in species:
         rows = sorted((papers[d] for d in after[s['sci']]), key=lambda p: (-(p['year'] or 0), -(p['citations'] or 0), p['doi']))
         s['papers'] = [dict({k: p.get(k, '') for k in PAGE_FIELDS}, abstract=atlas.shorten(p['abstract']),
-                            **({} if s['sci'] in (p.get('sure') or []) else {'check': 1}))
+                            **({} if s['sci'] in (p.get('sure') or []) else {'check': p['check'][s['sci']]}))
                        for p in rows]
     atlas.save_papers(papers)
     atlas.save_species(html, species, eq, end)

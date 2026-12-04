@@ -112,6 +112,9 @@ def shorten(s, n=ABSTRACT_CHARS):
     return s if len(s) <= n else s[:n].rsplit(' ', 1)[0].rstrip('.,;:') + '…'
 
 
+WORD = re.compile(r'[a-z]+|[0-9]+')
+
+
 def norm(s):
     """unicode hyphens and quotes -> plain ones, so names match however they are typed"""
     s = re.sub('[\u2010-\u2015\u2212]', '-', s or '')
@@ -151,6 +154,27 @@ def good_synonym(name):
     parts = name.split()
     return (len(parts) >= 2 and '?' not in name and parts[0][:1].isupper()
             and parts[-1].lower() not in ('spec', 'sp', 'sp.', 'spp', 'spp.', 'indet'))
+
+
+def name_variants(name):
+    """other spellings of a binomial found in papers: Pseudacris clarki for clarkii,
+    Chelus fimbriatus for fimbriata (the Latin ending follows the gender of the genus,
+    so it changes when a species is moved to another genus)"""
+    w = name.split()
+    if len(w) != 2 or not w[1].isalpha() or not w[1].islower():
+        return []
+    g, e = w
+    if e == g.lower():                       # Gallus gallus, Bufo bufo: never spelt otherwise
+        return []
+    out = set()
+    if e.endswith('ii'):
+        out.add(e[:-1])
+    elif e.endswith('i') and len(e) > 4:
+        out.add(e + 'i')
+    for end, others in (('us', ('a', 'um')), ('a', ('us', 'um')), ('um', ('us', 'a')), ('is', ('e',)), ('e', ('is',))):
+        if e.endswith(end) and len(e) > len(end) + 3:
+            out.update(e[:-len(end)] + o for o in others)
+    return ['%s %s' % (g, v) for v in sorted(out) if v != e]
 
 
 class SpeciesNames:
@@ -203,6 +227,11 @@ class SpeciesNames:
                     continue
                 for v in _variants(c):
                     add(v, sci, common=True)
+        for s in species:                    # other spellings, only where no other name uses them
+            for n in [s['sci']] + (syn.get('manual') or {}).get(s['sci'], []):
+                for v in name_variants(n):
+                    if v.lower() not in term and v not in self.sci:
+                        add(v, s['sci'])
         for t in clash:
             term.pop(t, None)
         self.term = term
@@ -216,6 +245,12 @@ class SpeciesNames:
             else:
                 pats.append(re.escape(t).replace(r'\ ', r'[\s-]+'))
         self.rx = re.compile(r'(?<![a-z])(?:%s)(?![a-z])' % '|'.join(pats))
+        # the same patterns grouped by their first word: a name is looked for only where a
+        # word of the text can start it (several times faster than one regex of all names)
+        first = {}
+        for t, pat in zip(sorted(term, key=len, reverse=True), pats):
+            first.setdefault(WORD.match(t).group(0) if WORD.match(t) else '', []).append(pat)
+        self.first = {w: re.compile(r'(?:%s)(?![a-z])' % '|'.join(ps)) for w, ps in first.items() if w}
 
         self.domestic = {w: d for w, d in (syn.get('domestic_forms') or {}).items()
                          if w in self.sci and d['to'] in self.sci}
@@ -237,6 +272,18 @@ class SpeciesNames:
         k = w[0] + ' ' + w[-1]
         return self.term.get(k), False
 
+    def matches(self, text):
+        """the species names in a (normalised, lower-case) text, as regex matches, left to right"""
+        end = 0
+        for w in WORD.finditer(text):
+            if w.start() < end:
+                continue
+            rx = self.first.get(w.group(0))
+            m = rx.match(text, w.start()) if rx else None
+            if m:
+                end = m.end()
+                yield m
+
     def find(self, text, plain=True):
         """{sci: number of mentions} of the atlas species named in a text.
         When the text gives the scientific name of a species that is not in the atlas,
@@ -245,7 +292,7 @@ class SpeciesNames:
         raw = norm(text)
         text = raw.lower()
         found, by_common, sci_named = {}, set(), set()
-        for m in self.rx.finditer(text):
+        for m in self.matches(text):
             who, is_common = self._who(m.group(0))
             if who and re.match(r'[a-z]\. ', m.group(0)) and self._other_genus(who, raw):
                 continue                    # "S. chinensis" after "Streptopelia chinensis" is not Sousa
@@ -281,7 +328,12 @@ class SpeciesNames:
 
     def strip(self, text):
         """text without species names ("song sparrow", "chorus frog" are not about song)"""
-        return self.rx.sub(' ', norm(text).lower())
+        text = norm(text).lower()
+        out, last = [], 0
+        for m in self.matches(text):
+            out.append(text[last:m.start()])
+            last = m.end()
+        return ' '.join(out + [text[last:]]) if out else text
 
     def other_species(self, text):
         """scientific names in a text that are NOT atlas species, e.g. (Steno bredanensis)"""
@@ -344,6 +396,92 @@ WEAK = [r'sounds?', r'noise', r'pitch', r'tones?', r'signals?', r'displays?', r'
         r'female preferences?', r'hiss\w*', r'audio\w*', r'listen\w*', r'ears?',
         r'signall?ing', r'timbre', r'language']
 CORE_RX = re.compile(r'\b(?:%s)\b' % '|'.join(CORE), re.I)
+
+# ── what the site counts as communication ───────────────────────────────────
+# A paper is shown only when its title says that it is about communication. The words
+# are in four groups (written as regular expressions, \w* = any ending):
+#
+#   CLEAR          enough on their own: they only describe communication or hearing
+#   AMBIGUOUS      also used outside communication (chemistry, ecology, engineering,
+#                  medicine), and so are the "... signal" phrases ("alarm signal" is also
+#                  an immune signal, "warning signal" also a sign of an ecological
+#                  collapse): they count only with a COMMUNICATION word in the title or
+#                  abstract
+#   BEHAVIOUR      behaviour that communication serves (attraction, social cohesion,
+#                  territorial defence): it counts with a COMMUNICATION word, or the word
+#                  signal, in the title or abstract
+#   COMMUNICATION  the words that say the topic is communication between animals
+#                  (communication, sender, receiver, signaller), and every CLEAR word
+#
+# Clinical, veterinary and toxicology studies are left out unless a CLEAR word is in
+# the title. Technical uses (acoustic telemetry, echosounders, receiver operating
+# characteristic, early warning signals, cell signalling) are removed before the check.
+
+CLEAR = [
+    # sounds and their production
+    r'vocal\w*', r'songs?', r'singing', r'singers?', r'birdsong\w*', r'calls?', r'calling',
+    r'duet\w*', r'chorus(?:es|ing)?', r'whistl\w*', r'roar\w*', r'growl\w*', r'howl\w*',
+    r'hoots?', r'hooting', r'screams?', r'squeaks?', r'croak\w*', r'purr\w*', r'trills?',
+    r'rumbles?', r'barking', r'codas?', r'stridulat\w*', r'tremulat\w*', r'drumming',
+    r'utteranc\w*', r'voices?', r'speech', r'dialects?', r'syntax', r'syntactic', r'referential',
+    r'flight tones?', r'bioacoustic\w*', r'echolocat\w*', r'biosonar', r'playbacks?',
+    r'sound production', r'sound[- ]producing', r'sounds? produced', r'turn[- ]taking', r'antiphonal',
+    r'conversation\w*',
+    # hearing
+    r'auditory', r'hearing', r'audiograms?', r'psychoacoust\w*', r'sound locali[sz]ation',
+    r'otoacoustic', r'cochlea\w*', r'(?:inner|middle) ears?', r'phonotaxis', r'binaural', r'interaural',
+    r'(?:frequency|pitch|intensity|temporal|call|song) discrimination',
+    # other channels, when the word itself says communication
+    r'communicat\w*', r'gestur\w*', r'scent[- ]?mark\w*',
+]
+AMBIGUOUS = [
+    r'acoustic\w*', r'sounds?', r'noise', r'pitch', r'tones?', r'timbre', r'audio\w*', r'listen\w*',
+    r'ears?', r'hiss\w*', r'clicks?', r'chirp\w*', r'barks?', r'grunts?', r'harmonics?',
+    r'repertoires?', r'ultrasonic\w*', r'infrasonic\w*', r'infrasound\w*', r'sonar', r'soundscapes?',
+    r'language', r'pheromon\w*', r'semiochemical\w*', r'mimic\w*', r'displays?', r'alarm\w*',
+    r'mobbing', r'begging', r'courtship', r'facial expressions?', r'facial signals?',
+    r'emotional contagion', r'vibrational', r'vibratory', r'sonic', r'signals?', r'signall?ing',
+    r'(?:honest|sexual|visual|vocal|acoustic|chemical|social|alarm|mating|courtship|warning|'
+    r'aposematic|status|aggressive|multimodal|seismic|vibrational|vibratory|tactile|olfactory|colou?r|'
+    r'ornamental|dynamic|male|female|threat|dominance|begging) signal(?:s|l?ing)?',
+]
+BEHAVIOUR = [
+    r'attract\w*', r'mate (?:choice|preference\w*|recognition|searching|location)',
+    r'female (?:choice|preference\w*)', r'(?:social|group) cohesion', r'cohesion', r'territor\w*',
+    r'aggress\w*', r'agonistic', r'affiliat\w*', r'appeasement', r'(?:pair|social) bond\w*',
+    r'recruit\w*', r'(?:individual|kin|mate|parent-offspring|neighbou?r|species|nestmate|offspring) '
+    r'(?:recognition|discrimination)', r'contact', r'deterr\w*', r'lek\w*', r'dominance',
+    r'sexual selection', r'mating behaviou?r', r'social behaviou?r', r'social learning',
+    r'cooperat\w*', r'parental care', r'predator (?:recognition|detection|avoidance)', r'anti-?predator',
+]
+COMMUNICATION = [r'communicat\w*', r'senders?', r'receivers?', r'signall?ers?', r'eavesdrop\w*',
+                 r'information transfer']
+
+_rx = lambda words: re.compile(r'\b(?:%s)\b' % '|'.join(words), re.I)
+CLEAR_RX, AMBIGUOUS_RX, BEHAVIOUR_RX = _rx(CLEAR), _rx(AMBIGUOUS), _rx(BEHAVIOUR)
+COMMUNICATION_RX = _rx(COMMUNICATION + CLEAR)
+SIGNAL_RX = _rx([r'signal\w*'])
+
+# clinical, veterinary and toxicology studies: not about communication even when they mention it
+CLINICAL_RX = re.compile(
+    r'hearing loss|ototox\w*|hair[- ]cell (?:death|damage|loss|regenerat\w*)|aminoglycoside|cisplatin|gentamicin|'
+    r'neomycin|infect\w*|pathogen\w*|parasit\w*|virus\w*|viral|bacteri\w*|toxicit\w*|tumou?rs?|cancer|carcass|'
+    r'meat quality|anaesthe\w*|anesthe\w*|surgery|veterinar\w*|clinical', re.I)
+
+
+def about_communication_strict(title, abstract):
+    """the title says that the paper is about communication (see the four groups above)"""
+    t, a = CELLULAR.sub(' ', title or ''), CELLULAR.sub(' ', abstract or '')
+    if CLEAR_RX.search(t):
+        return True
+    text = t + ' ' + a
+    if CLINICAL_RX.search(text):
+        return False
+    if AMBIGUOUS_RX.search(t) and COMMUNICATION_RX.search(text):
+        return True
+    if BEHAVIOUR_RX.search(t) and (COMMUNICATION_RX.search(text) or SIGNAL_RX.search(text)):
+        return True
+    return False
 WEAK_RX = re.compile(r'\b(?:%s)\b' % '|'.join(WEAK), re.I)
 
 # notes, reviews of books, anniversaries: not studies
@@ -387,7 +525,11 @@ CELLULAR = re.compile(
     r'\b(?:science|risk|public|stakeholder|health|media) communication\b|'
     r'\bcalls? for\b|\bso[- ]called\b|\balarm clocks?\b|'
     r'\b(?:ultrasonic|acoustic) (?:sensors?|devices?|deterrents?|telemetry|tags?|tagging|transmitters?|receivers?|'
-    r'tracking|cleaning|treatment)\b', re.I)
+    r'tracking|cleaning|treatment|backscatter|doppler|cameras?|imaging|biomass)\b|'
+    r'\b(?:radio|gps|satellite|telemetry) receivers?\b|\breceivers? (?:arrays?|stations?|units?|networks?)\b|'
+    r'\breceiver[- ]operating characteristics?\b|\bsignal[- ]to[- ]noise\b|\bearly[- ]warning signals?\b|'
+    r'\becho[- ]?sounders?\b|\bhydroacoustic\w*|\bfisheries acoustics\b|\btarget strength\b|'
+    r'\bcalls? into question\b|\b(?:a|an|urgent|global) calls? to\b', re.I)
 
 
 def comm_terms(text):
@@ -456,6 +598,7 @@ def themes_of(text):
 
 def get_json(url, tries=4, timeout=40, missing_ok=False):
     """parsed JSON, or None if it failed; with missing_ok a 404 gives {} (= the service has nothing)"""
+    why = ''
     for i in range(tries):
         try:
             with urlopen(Request(url, headers={'User-Agent': UA, 'Accept': 'application/json'}),
@@ -464,12 +607,15 @@ def get_json(url, tries=4, timeout=40, missing_ok=False):
         except HTTPError as e:
             if e.code in (404, 410) and missing_ok:
                 return {}
+            if e.code in (401, 403):                   # the service refuses: say so
+                print('    HTTP %d (refused) from %s' % (e.code, url[:90]))
             if e.code in (400, 401, 403, 404, 410):
                 return None
-        except Exception:
-            pass
+            why = 'HTTP %d' % e.code
+        except Exception as e:
+            why = '%s: %s' % (type(e).__name__, str(e)[:80])
         time.sleep(2 ** i + 1)
-    print('    giving up on', url[:110])
+    print('    giving up on %s (%s)' % (url[:110], why))
     return None
 
 
@@ -506,12 +652,26 @@ def openalex(path, **params):
 # ── searching OpenAlex ─────────────────────────────────────────────────────
 # only papers that also speak of communication: for chickens, mice or zebrafish the most
 # cited papers are about genetics or medicine, and the communication ones would be missed.
-# "signal" alone brings cell signalling and radio signals, so only signals of animals
-COMM_QUERY = ('(vocal OR vocalization OR vocalisation OR call OR song OR acoustic OR sound OR '
-              'communication OR display OR alarm OR pheromone OR echolocation OR playback OR '
-              'courtship OR gesture OR whistle OR chorus OR "acoustic signal" OR "visual signal" OR '
-              '"sexual signal" OR "alarm signal" OR "warning signal" OR "chemical signal" OR '
-              '"vibrational signal" OR "honest signal")')
+# The same groups as above, as plain words for the search engines: a CLEAR word, or an
+# AMBIGUOUS one together with a COMMUNICATION word, or a BEHAVIOUR together with a
+# COMMUNICATION word or the word signal. No commas: they separate OpenAlex filters.
+QUERY_CLEAR = ['vocal', 'vocalization', 'vocalisation', 'song', 'singing', 'birdsong', 'call', 'calls',
+               'calling', 'duet', 'chorus', 'whistle', 'playback', 'echolocation', 'biosonar',
+               'stridulation', 'drumming', 'communication', 'hearing', 'auditory', 'audiogram',
+               'phonotaxis', 'bioacoustics', 'gesture', '"scent marking"']
+QUERY_AMBIGUOUS = ['acoustic', 'sound', 'display', 'alarm', 'pheromone', 'semiochemical', 'mimicry',
+                   'courtship', 'begging', 'mobbing', 'ultrasonic', 'infrasound', '"acoustic signal"',
+                   '"visual signal"', '"sexual signal"', '"alarm signal"', '"warning signal"',
+                   '"chemical signal"', '"vibrational signal"', '"honest signal"']
+QUERY_BEHAVIOUR = ['"mate choice"', '"female choice"', '"social cohesion"', 'territorial', 'aggression',
+                   'affiliative', '"pair bond"', 'recruitment', '"individual recognition"',
+                   '"kin recognition"', 'dominance', '"sexual selection"', 'antipredator']
+QUERY_COMMUNICATION = ['communication', 'sender', 'receiver', 'receivers', 'signaller', 'signaler',
+                       'eavesdropping']
+_or = lambda words: '(%s)' % ' OR '.join(words)
+COMM_QUERY = '(%s OR (%s AND %s) OR (%s AND %s))' % (
+    _or(QUERY_CLEAR), _or(QUERY_AMBIGUOUS), _or(QUERY_COMMUNICATION),
+    _or(QUERY_BEHAVIOUR), _or(QUERY_COMMUNICATION + ['signal', 'signals', 'signaling', 'signalling']))
 
 
 def search_names(s, syn, wide=False):
@@ -519,13 +679,15 @@ def search_names(s, syn, wide=False):
     synonyms and every English name (for species with few papers: an old name may be the
     one the papers use)"""
     names = [s['sci']] + (syn.get('manual') or {}).get(s['sci'], [])
+    if wide:
+        names += [v for n in list(names) for v in name_variants(n)]   # Pseudacris clarki, Tibicen pruinosa
     ens = [e.strip() for e in re.split(r'[,/;]', s.get('en') or '') if e.strip()]
     for en in (ens if wide else ens[:1]):
         if en.count(' ') >= 1 and en.lower() not in GENERIC:
             names.append(en)                          # "zebra finch", not "lion"
     if wide:
         names += [n for n in (syn.get('gbif') or {}).get(s['sci'], []) if good_synonym(n)]
-    return list(dict.fromkeys(n.replace('"', '') for n in names if n))[:8 if wide else 4]
+    return list(dict.fromkeys(n.replace('"', '') for n in names if n))[:12 if wide else 4]
 
 
 def count_comm_papers(s, syn):
