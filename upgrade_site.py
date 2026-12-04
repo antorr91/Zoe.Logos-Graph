@@ -23,8 +23,10 @@ delete this file.
 The visit counter (GoatCounter, code zoelogo) is added to every page.
 """
 import re
+import json
 import atlas
 from pathlib import Path
+from urllib.parse import quote
 
 OUT = Path(__file__).parent / 'outputs'
 done, skipped = [], []
@@ -755,6 +757,87 @@ def new_classes():
     ])
 
 
+NEW_BOOKS = [
+    # year, level (1 general, 2 intermediate, 3 technical), authors, title, publisher, tag, colour, note
+    (1990, 2, 'Dorothy L. Cheney & Robert M. Seyfarth', 'How Monkeys See the World: Inside the Mind of Another Species',
+     'University of Chicago Press, 1990', 'referential', '#ff6b6b',
+     "The vervet monkeys' alarm calls for leopards, eagles and snakes, and what they reveal about how monkeys understand their world."),
+    (1997, 2, 'Amotz Zahavi & Avishag Zahavi', "The Handicap Principle: A Missing Piece of Darwin's Puzzle",
+     'Oxford University Press, 1997', 'honest signalling', '#00b894',
+     'The idea that reliable signals must be costly to produce, the starting point of the long debate on honest signalling.'),
+    (2002, 3, 'H. Carl Gerhardt & Franz Huber', 'Acoustic Communication in Insects and Anurans: Common Problems and Diverse Solutions',
+     'University of Chicago Press, 2002', 'insects & frogs', '#fdcb6e',
+     'How insects and frogs produce, hear and choose acoustic signals, and how similar problems found different solutions.'),
+    (2008, 2, 'Clive K. Catchpole & Peter J. B. Slater', 'Bird Song: Biological Themes and Variations',
+     'Cambridge University Press, 2008 (2nd edition)', 'birdsong', '#4ecdc4',
+     'The textbook of birdsong, on how song is produced and learned, what it is for, and how it varies and evolves.'),
+    (2008, 3, 'Peggy S. M. Hill', 'Vibrational Communication in Animals',
+     'Harvard University Press, 2008', 'vibrational', '#55efc4',
+     'The first synthesis of communication through vibrations of plants, soil and water, a channel used by countless insects, spiders and vertebrates.'),
+    (2011, 2, 'Jack W. Bradbury & Sandra L. Vehrencamp', 'Principles of Animal Communication',
+     'Sinauer Associates, 2011 (2nd edition)', 'textbook', '#c9a86a',
+     'The standard textbook of the field, on how signals are produced, transmitted and received in every channel, from sound and light to chemicals, vibrations and electric fields.'),
+    (2012, 1, 'Bernie Krause', "The Great Animal Orchestra: Finding the Origins of Music in the World's Wild Places",
+     'Little, Brown, 2012', 'soundscapes', '#0984e3',
+     'A sound recordist on natural soundscapes, and on the idea that the species of a place share out the acoustic space, each in its own band.'),
+    (2013, 3, 'Ulrich Stegmann (Ed.)', 'Animal Communication Theory: Information and Influence',
+     'Cambridge University Press, 2013', 'information & influence', '#636e72',
+     'Leading authors debate what a signal is, a carrier of information about the world or a means of influencing the receiver.'),
+    (2014, 2, 'Tristram D. Wyatt', 'Pheromones and Animal Behavior: Chemical Signals and Signatures',
+     'Cambridge University Press, 2014 (2nd edition)', 'chemical', '#ff7675',
+     'The reference on chemical communication, from pheromones to the odour signatures that animals use to recognise each other.'),
+    (2014, 3, 'Thomas W. Cronin, S\u00f6nke Johnsen, N. Justin Marshall & Eric J. Warrant', 'Visual Ecology',
+     'Princeton University Press, 2014', 'visual', '#ffeaa7',
+     'How animals see, and how vision shapes the colours, patterns and light signals they use to communicate.'),
+    (2015, 1, 'Hal Whitehead & Luke Rendell', 'The Cultural Lives of Whales and Dolphins',
+     'University of Chicago Press, 2015', 'culture', '#81ecec',
+     'Vocal dialects, songs and traditions passed on by learning in whales and dolphins, and the case for culture in other animals.'),
+    (2022, 1, 'Ed Yong', 'An Immense World: How Animal Senses Reveal the Hidden Realms Around Us',
+     'Random House / The Bodley Head, 2022', 'senses / Umwelt', '#a29bfe',
+     'A tour of the senses of animals, from echolocation to electric fields, showing how each species lives in its own world.'),
+    (2026, 1, 'James C. Nieh', 'The Language of Bees',
+     'Princeton University Press, 2026', 'bees', '#ff6b6b',
+     'A researcher of bee communication gathers decades of studies on how bees inform each other, with dances, vibrations, sounds and scents.'),
+]
+
+
+def more_books():
+    """On the Shoulders of Giants: Uexk\u00fcll with the umlaut, and 13 more books (the textbook,
+    the channels beyond sound, referential calls, insects and frogs, culture, bees)"""
+    path = OUT / 'giants.html'
+    if not path.exists():
+        return
+    h = path.read_text(encoding='utf-8')
+    m = re.search(r'const BOOKS = (\[.*?\]);\n', h)
+    if not m:
+        print('giants.html: the list of books was not found, nothing changed')
+        return
+    books = json.loads(m.group(1))
+    level = {1: 'general', 2: 'intermediate', 3: 'technical'}
+    link = lambda b: 'https://www.google.com/search?q=' + quote('%s %s' % (b['t'], b['a']))
+    changed = 0
+    for b in books:
+        if 'Uexkull' in b['a']:
+            b['a'] = b['a'].replace('Uexkull', 'Uexk\u00fcll')
+            b['link'] = link(b)
+            changed += 1
+    have = {b['t'] for b in books}
+    for sy, lvl, a, t, pub, tag, col, note in NEW_BOOKS:
+        if t not in have:
+            b = {'sy': sy, 'y': str(sy), 'lvl': lvl, 'a': a, 't': t, 'pub': pub, 'tag': tag, 'col': col,
+                 'note': note, 'lvlLabel': level[lvl]}
+            b['link'] = link(b)
+            books.append(b)
+            changed += 1
+    if not changed:
+        print('already  giants.html (books)')
+        return
+    books.sort(key=lambda b: b['sy'])                  # stable: the order within a year is kept
+    h = h[:m.start(1)] + json.dumps(books, ensure_ascii=False) + h[m.end(1):]
+    path.write_text(h, encoding='utf-8')
+    done.append('giants.html (%d books changed or added, %d in all)' % (changed, len(books)))
+
+
 def favicon():
     """the logo (the tree with three birds) as the icon of the browser tab: favicon.ico
     (16, 32 and 48 pixels) and apple-touch-icon.png (180 pixels) in outputs/"""
@@ -791,6 +874,7 @@ def visit_counter(code):
 if __name__ == '__main__':
     visit_counter('zoelogo')                     # GoatCounter: https://zoelogo.goatcounter.com
     favicon()
+    more_books()
     for p in ('index.html', 'species_explorer.html', 'literature.html', 'graph_explorer.html', 'compare.html', 'giants.html'):
         if (OUT / p).exists():
             menu(p)
