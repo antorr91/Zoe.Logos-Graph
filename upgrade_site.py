@@ -527,6 +527,15 @@ def check_texts():
     ])
 
 
+def confident_text():
+    """December 2026: Confident also holds the links checked by Claude on title and abstract
+    (data/curation_claude.csv, group G)"""
+    patch('species_explorer.html', 'or by Claude on title and abstract', [
+        ("'species and topic in the title, or checked by hand'",
+         "'species and topic in the title, or checked by hand or by Claude on title and abstract'"),
+    ])
+
+
 def recordings_only():
     """species with recordings but no study of their communication found yet: a label on the
     card and on the page, a filter, and an explanation in the evidence tab"""
@@ -882,6 +891,7 @@ if __name__ == '__main__':
     recordings_page()
     two_levels()
     check_texts()
+    confident_text()
     recordings_only()
     media_resources()
     tidy_taxonomy()

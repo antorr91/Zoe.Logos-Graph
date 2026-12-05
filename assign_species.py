@@ -19,6 +19,9 @@ RULES
      name a species in the title wait ('pending') until fetch_papers.py finds it.
      Papers naming the species in the title stay on its page meanwhile
   6. data/curation.csv always wins (doi, species, decision = keep | remove, note)
+  7. data/curation_claude.csv has the same columns: links checked by Claude on the
+     title and abstract. A row counts only where curation.csv says nothing about
+     that paper and species. Deleting the file brings everything back as before
 
 WHAT IS SHOWN
   Every link gets a group, from the title and abstract (the words are in atlas.py:
@@ -29,12 +32,16 @@ WHAT IS SHOWN
     C   species in the title + a behaviour in the title (mate choice, territorial)
         + a word of communication or "signal" in title or abstract
     F   confirmed by hand in curation.csv
+    G   confirmed by Claude in curation_claude.csv (title and abstract read)
     D1  species in the title + an ambiguous word or a behaviour, not confirmed
     D2  as D1, in a clinical, veterinary or toxicology study
     D3  species in the title, no word of communication in the title
     E   species named only in the abstract
-  A, B, C, F are shown as Confident; D1, D2, E are shown under To check (not yet
+  A, B, C, F, G are shown as Confident; D1, D2, E are shown under To check (not yet
   verified); D3 is not shown, and stays in the archive with its group ('excluded').
+  A link removed by Claude leaves the species page. A paper left without species
+  for this reason is not moved to the Literature page: it becomes 'unconfirmed'
+  (on no page, kept in the archive with its abstract).
   A link marked correct in the review (python make_review.py) becomes F. A whole
   group of To check becomes Confident if its precision, measured on a random sample
   checked by hand (python make_review.py --validate), starts at 90% or more (the
@@ -57,10 +64,13 @@ PAGE_FIELDS = ['title', 'authors', 'year', 'journal', 'doi', 'url', 'open_access
                'abstract', 'themes', 'study_type', 'setting', 'recording_type', 'sample_size']
 
 
-def read_curation():
+CURATION_CLAUDE = atlas.CURATION.with_name('curation_claude.csv')
+
+
+def read_curation(path=atlas.CURATION):
     out = collections.defaultdict(dict)
-    if atlas.CURATION.exists():
-        with open(atlas.CURATION, encoding='utf-8-sig', newline='') as f:
+    if path.exists():
+        with open(path, encoding='utf-8-sig', newline='') as f:
             for r in csv.DictReader(f):
                 doi = atlas.norm_doi(r.get('doi'))
                 d = (r.get('decision') or '').strip().lower()
@@ -148,7 +158,7 @@ def link_group(in_title, title, abstract):
     return 'D1'
 
 
-CONFIDENT, TO_CHECK = ('A', 'B', 'C', 'F'), ('D1', 'D2', 'E')
+CONFIDENT, TO_CHECK = ('A', 'B', 'C', 'F', 'G'), ('D1', 'D2', 'E')
 PROMOTE_AT = 0.90
 
 
@@ -166,6 +176,7 @@ def main():
         raise SystemExit('No papers found in data/archive/ (or data/papers.json): nothing changed.')
     names = atlas.SpeciesNames(species)
     cur = read_curation()
+    claude = read_curation(CURATION_CLAUDE)
     promoted = validated_groups()
     if promoted:
         print('groups counted as confident after the hand check: %s' % ', '.join(sorted(promoted)))
@@ -174,30 +185,41 @@ def main():
         for p in s.get('papers') or []:
             before[s['sci']].add(atlas.norm_doi(p.get('doi')))
 
-    stats = collections.Counter()
+    stats, claude_stats = collections.Counter(), collections.Counter()
     for doi, p in papers.items():
         sp, status, why = assign(p, names)
         c = cur.get(doi, {})
+        # the checks by Claude count only where curation.csv says nothing about the link
+        cl = {s: d for s, d in claude.get(doi, {}).items() if s != '*' and s not in c}
         if c.get('*') == 'remove':
             sp, status, why = [], 'removed', 'curation.csv'
         else:
-            sp = [s for s in sp if c.get(s) != 'remove']
-            for s, d in c.items():
+            by_claude = [s for s in sp if cl.get(s) == 'remove']
+            sp = [s for s in sp if c.get(s) != 'remove' and cl.get(s) != 'remove']
+            for s, d in list(c.items()) + list(cl.items()):
                 if d == 'keep' and s in names.sci and s not in sp:
                     sp.append(s)
             if c:
                 why += ' + curation.csv'
+            if cl:
+                why += ' + curation_claude.csv'
+            claude_stats['removed'] += len(by_claude)
             if sp:
                 status = 'species'
             elif status == 'species':
-                status = 'general'
+                # a paper left without species by the check of Claude goes on no page,
+                # it is not moved to the Literature page (deleting the row brings it back)
+                status = 'unconfirmed' if by_claude else 'general'
+                claude_stats['hidden'] += bool(by_claude)
         # the group of every link: Confident (sure), To check (check) or excluded (D3)
         for old in ('sure', 'tier', 'check', 'excluded', 'groups'):
             p.pop(old, None)
         if sp:
             in_title = names.find(p['title'])
             t_plain, a_plain = names.strip(p['title']), names.strip(p['abstract'])
-            group = {x: 'F' if c.get(x) == 'keep' else link_group(x in in_title, t_plain, a_plain) for x in sp}
+            group = {x: 'F' if c.get(x) == 'keep' else 'G' if cl.get(x) == 'keep'
+                     else link_group(x in in_title, t_plain, a_plain) for x in sp}
+            claude_stats['confirmed'] += sum(g == 'G' for g in group.values())
             p['groups'] = dict(sorted(group.items()))
             p['sure'] = sorted(x for x, g in group.items() if g in CONFIDENT or g in promoted)
             check = {x: g for x, g in sorted(group.items()) if g in TO_CHECK and g not in promoted}
@@ -251,6 +273,10 @@ def main():
           % (groups['confident'], groups['D1'] + groups['D2'] + groups['E'],
              groups['D1'], groups['D2'], groups['E'], groups['D3']))
     print('  review them with: python make_review.py   measure them with: python make_review.py --validate')
+    if claude:
+        print('curation_claude.csv: %d links confirmed (G), %d links removed, %d papers left without species '
+              '(unconfirmed, kept in the archive)' % (claude_stats['confirmed'], claude_stats['removed'],
+                                                     claude_stats['hidden']))
     print('species without papers: %d' % sum(1 for s in species if not after[s['sci']]))
     with open(atlas.REPORTS / 'few_papers.csv', 'w', encoding='utf-8', newline='') as f:
         w = csv.writer(f)                              # to decide: search them better, or leave them out

@@ -52,7 +52,7 @@ Searches 3 to 5 are repeated whenever the names of a species change. Abstracts c
 1. The paper must be about communication or hearing. It uses communication terms, and its main topic is not one of the excluded ones (biochemistry of the signal, engineering uses of "signal", hearing loss in humans, and similar).
 2. If species are named in the title, the paper goes to those species (at most 6).
 3. Otherwise it goes to the species named in the abstract, if the title is also about communication. Species mentioned in passing (named far less often than the main one) are not counted, and an abstract naming more than 5 species is treated as general literature.
-4. Corrections made by hand in `data/curation.csv` always win.
+4. Corrections made by hand in `data/curation.csv` always win. The checks made by Claude on title and abstract (`data/curation_claude.csv`, section 5) count where the hand corrections say nothing.
 
 These are candidate links. Section 5 says which of them are shown.
 
@@ -75,12 +75,15 @@ Ambiguous words are also used outside communication. "Alarm signal" is also a si
 | B | species in the title + an ambiguous word in the title, with a word of communication | Confident |
 | C | species in the title + a behaviour in the title, with a word of communication or signal | Confident |
 | F | confirmed by hand | Confident |
+| G | confirmed by Claude on title and abstract (`data/curation_claude.csv`) | Confident |
 | D1 | species in the title + an ambiguous word or a behaviour, not confirmed | To check |
 | D2 | as D1, in a clinical, veterinary or toxicology study | To check |
 | E | species named only in the abstract | To check |
 | D3 | species in the title, no word of communication in the title | not shown (kept in the archive) |
 
 Links under To check are shown apart, under the To check button of the evidence tab of the species page, with a note saying that they were found automatically and are not yet checked by hand. A link confirmed by hand (`make_review.py`) becomes F, a link rejected by hand leaves the site.
+
+In December 2026 every link under To check and every excluded link (D3) was read again, title and abstract, by Claude (Claude Opus 5.5, Anthropic), following written rules. A link was judged correct when the paper studies the communication or the hearing of that species, as sender, receiver or eavesdropper, including how signals are produced and perceived, their nervous and hormonal bases, their development and their use in applied work (for example the response of a pest to its own pheromone). A link was judged wrong when the species is only cited (in a comparison or a list, as a stimulus played to another species, or as a name shared with an algorithm, a place, a person or another species) or when the paper studies the species but not its communication (monitoring of presence or numbers from its calls, sonar and fisheries acoustics, tags and telemetry, the effects of noise, deterrents, physiology, ecology). The decisions are in `data/curation_claude.csv`, with the same columns as `data/curation.csv` and a note giving the reason. A link judged correct becomes G and is shown as Confident. A link under To check judged wrong leaves the species page, and a paper left without species is kept in the archive but shown on no page. A D3 link judged wrong stays excluded. The hand corrections in `data/curation.csv` always win, and deleting `data/curation_claude.csv` brings back the previous links at the next update. By 5 December 2026 all 9,218 links had been read (1,869 D3 links and 7,349 To check links). 6,346 were judged correct, among them 1,047 D3 links, which are now shown, and 2,050 To check links were removed. 71% of D1, 62% of D2, 73% of E and 56% of D3 links were correct. Since then no link is left under To check, and the links found by later updates are D1, D2 or E again until they are checked. These decisions have not yet been checked by hand on a random sample.
 
 The precision of each group is measured on a fixed random sample of 50 links per group (A, B, C, D1, D2, E; `make_review.py --validate`, seed 2026), checked by hand without knowing the group of each link. A link is correct when the paper studies the communication or the hearing of that species. The results, with 95% Wilson intervals, are in `reports/validation.md`. A To check group whose interval starts at 90% or above becomes Confident as a whole.
 
@@ -108,8 +111,8 @@ Videos and links are shown at the bottom of the media tab of each species page. 
 - **Modality.** The search terms favour acoustic communication. Chemical, tactile, electric and visual signalling are probably undercounted.
 - **Gaps are not effort.** A species with few papers may be little studied, or studied in sources the atlas does not reach.
 - **Taxonomy.** Recent splits and lumps are not handled automatically. A paper using an old name for a species that was later split may go to only one of the new species.
-- **Keywords.** Topic and theme decisions are made by keyword rules, not by reading the paper. Their error rate is what section 5 measures.
+- **Keywords.** Topic and theme decisions are made by keyword rules, or for the links checked by Claude by reading the title and abstract, never the full paper. The error rate of the rules is what section 5 measures.
 
 ## 10. Updates and reproducibility
 
-The atlas is rebuilt on the 1st and the 15th of every month by a GitHub Action (papers, links, recordings, and photos and videos for new species or after 90 days), which does not publish if the number of species changes or if papers or recordings drop by more than 20%. OpenAlex allows a limited number of searches a day. When they run out, the next update goes on from the species where the last one stopped, and species never searched in depth (the new ones) always come first. Every paper ever judged is kept in `data/archive/` with the decision and its reason, the changes of each update are in `reports/attribution_changes.csv`, and the hand corrections are in `data/curation.csv`.
+The atlas is rebuilt on the 1st and the 15th of every month by a GitHub Action (papers, links, recordings, and photos and videos for new species or after 90 days), which does not publish if the number of species changes or if papers or recordings drop by more than 20%. OpenAlex allows a limited number of searches a day. When they run out, the next update goes on from the species where the last one stopped, and species never searched in depth (the new ones) always come first. Every paper ever judged is kept in `data/archive/` with the decision and its reason, the changes of each update are in `reports/attribution_changes.csv`, the hand corrections are in `data/curation.csv` and the checks by Claude in `data/curation_claude.csv`.

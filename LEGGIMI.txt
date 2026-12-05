@@ -1,49 +1,51 @@
-Zoe.Logos-Graph v1.1, aggiornamenti del 4 dicembre 2026
+Zoe.Logos-Graph v1.1, controllo completo dei collegamenti, 5 dicembre 2026
+
+Questo zip sostituisce quello di stamattina (controllo-5dicembre). Il codice
+e' lo stesso, cambiano curation_claude.csv, METHODS.md e questo file. Se hai
+gia' installato lo zip precedente, i passi sono gli stessi.
 
 Cosa contiene
-- METHODS.md (nuovo): il protocollo. Quali specie entrano, nomi, ricerca dei
-  paper, gruppi dei collegamenti (A, B, C, F, D1, D2, D3, E), misura della
-  precisione, foto e video, limiti, aggiornamenti.
-- README.md: rimando a METHODS.md, Confident e To check, foto e video,
-  il passo fetch_media nella tabella degli aggiornamenti.
-- atlas.py
-  . le parole della comunicazione in quattro liste (CLEAR, AMBIGUOUS,
-    BEHAVIOUR, COMMUNICATION): le parole ambigue contano solo con una parola di
-    comunicazione, i comportamenti con una parola di comunicazione o "signal".
-    Vale per la ricerca su OpenAlex ed Europe PMC e per i gruppi.
-  . le altre grafie dei nomi latini (Pseudacris clarki per clarkii).
-  . trova i nomi delle specie circa 200 volte piu' in fretta (stesso risultato).
-- assign_species.py: ogni collegamento riceve il suo gruppo.
-  A, B, C, F -> Confident.  D1, D2, E -> To check (visibili, non verificati).
-  D3 (specie nel titolo, nessuna parola di comunicazione) -> non pubblicato,
-  resta nell'archivio.
-- make_review.py: revisione dei To check per specie; --validate per misurare
-  la precisione su 50 collegamenti per gruppo.
-- check_species.py: la regola delle specie (5 paper, oppure 5 registrazioni).
-- fetch_papers.py: cerca con le nuove liste; le specie con pochi paper vengono
-  cercate di nuovo quando i loro nomi cambiano.
-- new_species.csv: 50 specie nuove (entrano solo quelle con almeno 5 paper).
-- data\synonyms.json: Chelus fimbriatus e il nome corretto del luì verde.
-- fetch_media.py (nuovo): per ogni specie una foto di qualita' (licenza libera,
-  almeno 500 pixel, niente mappe, crani, disegni), fino a 3 video di Wikimedia
-  Commons (con audio, almeno 640x360) e i link a Macaulay Library, eBird,
-  FishBase, Animal Diversity Web. Non scarica nulla: il sito mostra i file dai
-  loro archivi, con autore e licenza.
-- check_names.py (nuovo): confronta ogni nome scientifico con GBIF.
-  Non cambia nulla, scrive reports\names_check.csv.
-- rename_species.py (nuovo): rinomina una specie ovunque; il vecchio nome
-  resta come sinonimo.
-- upgrade_site.py: etichetta e filtro "recordings only"; le foto delle schede
-  arrivano senza bloccare la pagina; in fondo alla scheda media i video e i
-  link; il testo dei To check ora descrive i gruppi D1, D2 ed E; corregge
-  8 nomi inglesi sbagliati (refusi, un nome spagnolo, il nome di un'altra
-  specie); mette il logo come icona della scheda del browser in tutte le
-  pagine.
-- outputs\favicon.ico e outputs\apple-touch-icon.png (nuovi): il logo,
-  l'albero con i tre uccelli, ridisegnato per restare leggibile a 16 pixel.
-- update_atlas.py: il passo fetch_media (al massimo 300 specie per volta, se
-  fallisce l'aggiornamento continua), --no-media, --accept-drop; nel
-  riepilogo le specie con foto e con video.
+- data\curation_claude.csv: 8.396 decisioni, una per collegamento
+  specie-paper, prese leggendo titolo e abstract. Ora copre tutti i 7.349
+  To check (D1, D2, E) e tutti i 1.869 D3. Stesse colonne di curation.csv
+  (doi, species, decision, note).
+  . keep (6.346): il paper studia la comunicazione o l'udito di quella
+    specie. Diventano gruppo G, mostrati come Confident. Tra questi ci sono
+    1.047 D3 che erano esclusi e tornano visibili.
+  . remove (2.050): solo collegamenti To check. La nota dice il motivo:
+    specie solo citata 687, non riguarda la comunicazione 684, monitoraggio
+    di presenza o numeri 344, sonar, tag, rumore o dissuasori 335 (queste
+    ultime due etichette sono messe per parole chiave, per filtrare).
+  . i D3 sbagliati (822) restano esclusi come ora e non hanno righe.
+  Percentuale di collegamenti corretti per gruppo: D1 71%, D2 62%, E 73%,
+  D3 56%.
+- assign_species.py: legge anche curation_claude.csv. curation.csv vince
+  sempre. Un paper che resta senza specie per una rimozione di Claude non va
+  nella pagina Literature: diventa 'unconfirmed' (nessuna pagina, resta
+  nell'archivio con l'abstract). Nulla viene cestinato.
+- rename_species.py: rinomina le specie anche in curation_claude.csv.
+- upgrade_site.py: il suggerimento del pulsante Confident dice che include i
+  collegamenti controllati da Claude.
+- build_site.py: la pagina index.html della radice tiene l'icona del logo
+  (prima la perdeva a ogni aggiornamento).
+- METHODS.md: il gruppo G e un paragrafo sul controllo, con i numeri finali.
+- README.md: Confident include G, lo stato unconfirmed.
+
+Effetto (provato su una copia del tuo repository, commit a5e486d)
+                           prima    dopo
+  collegamenti sul sito    17.609   16.606
+  Confident                10.260   16.606
+  To check                  7.349        0
+  D3 esclusi                1.869      822
+  paper nelle pagine       15.866   15.358
+  10 specie restano senza paper (tutti i loro collegamenti erano sbagliati),
+  8 specie ricevono il loro primo paper.
+  Con To check a zero il pulsante To check sparisce dalle pagine. Torna da
+  solo quando gli aggiornamenti trovano paper nuovi in D1, D2 o E.
+
+Per tornare indietro: cancella data\curation_claude.csv e rilancia il passo 2.
+Per cambiare una decisione: cambia keep o remove nella riga, oppure
+cancellala, oppure scrivi la tua riga in curation.csv, che vince.
 
 1. Installa (dalla cartella del progetto, con il .venv attivo)
 
@@ -51,64 +53,24 @@ Cosa contiene
   (estrai lo zip qui, sovrascrivendo)
   python upgrade_site.py
 
-2. Nomi
+2. Aggiorna, senza internet
 
-  python rename_species.py "Phylloscopus sibillatrix" "Phylloscopus sibilatrix"
-  python check_names.py
+  python update_atlas.py --offline --no-recordings
 
-  check_names.py chiede a GBIF ogni nome (circa 5 minuti) e non cambia nulla.
-  Incollami cosa stampa: decidiamo insieme se rinominare altro.
+  Alla fine stampa la tabella prima e dopo. Tutti i collegamenti tolti e
+  aggiunti sono in reports\attribution_changes.csv.
 
-3. Specie nuove, paper, registrazioni, foto e video
-
-  set OPENALEX_API_KEY=la_tua_chiave
-  set OPENALEX_EMAIL=la_tua_email
-
-  python seed_species.py --dry-run
-  python seed_species.py
-  python fetch_papers.py --only-empty
-  python fetch_media.py --limit 20
-  python fetch_media.py
-  python update_atlas.py
-  python check_species.py
-
-  seed_species.py --dry-run e' la prima prova della nuova ricerca su OpenAlex
-  e non scrive nulla: incollami cosa stampa. Se compare "OpenAlex 400"
-  fermati li'. fetch_media.py --limit 20 e' una prova delle foto e dei video:
-  incollami anche questa. Poi fetch_media.py fa tutte le specie (circa
-  un'ora; si puo' interrompere e rilanciare, salva ogni 50 specie). Se il
-  budget di OpenAlex finisce, rilancia update_atlas.py il giorno dopo.
-
-4. Numeri del README
-
-  python -c "import atlas, collections; _, s, _, _ = atlas.load_species(); c = collections.Counter(x['class_'] for x in s); print(len(s), 'species:', ', '.join(k + ' ' + str(n) for k, n in c.most_common()))"
-
-  Copia il numero di specie e quelli per classe nelle due righe del README
-  che dicono 879.
-
-5. Controlla in locale
+3. Controlla in locale
 
   python -m http.server 8000
   http://localhost:8000/outputs/species_explorer.html  (Ctrl+F5)
 
-  Apri una specie, scheda media: in fondo video e link.
-  L'icona del logo compare nella scheda del browser (se vedi ancora quella
-  vecchia, chiudi la scheda e riaprila: i browser la tengono in memoria).
+  Per esempio Pan troglodytes (da 198 a 220 paper), Meriones unguiculatus
+  (da 142 a 82: erano studi di udito su modello di laboratorio) e Clupea
+  harengus (da 41 a 10: erano quasi tutti sonar e pesca).
 
-6. Pubblica
+4. Pubblica
 
   git add -A
-  git commit -m "Link groups, word lists, new species, photos, videos and links, names check, methods"
+  git commit -m "Title and abstract check of all To check and D3 links (curation_claude.csv, group G)"
   git push
-
-7. Chiave OpenAlex su GitHub
-
-  L'aggiornamento automatico del 1 dicembre non ha trovato paper nuovi.
-  Su GitHub: Settings > Secrets and variables > Actions > OPENALEX_API_KEY,
-  incolla la chiave nuova (quella vecchia e' passata in chat, meglio
-  cambiarla). Poi Actions > Update papers > Run workflow.
-
-8. Revisione e validazione, quando hai tempo
-
-  python make_review.py               i To check, per specie
-  python make_review.py --validate    300 collegamenti, circa un'ora e mezza

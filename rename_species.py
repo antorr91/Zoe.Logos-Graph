@@ -4,7 +4,8 @@ rename_species.py - Zoe.Logos-Graph
 
 Gives a species its correct or current scientific name everywhere:
 the species page, data/synonyms.json (the old name becomes a synonym, so papers that
-use it are still found), data/curation.csv and the counts of check_species.py.
+use it are still found), data/curation.csv, data/curation_claude.csv and the counts
+of check_species.py.
 Papers are assigned again at the next update.
 
   python rename_species.py "Phylloscopus sibillatrix" "Phylloscopus sibilatrix"
@@ -56,33 +57,36 @@ def main():
     if old in dom:
         dom[new] = dom.pop(old)
 
-    rows, changed = [], 0
-    if atlas.CURATION.exists():
-        with open(atlas.CURATION, encoding='utf-8-sig', newline='') as f:
-            reader = csv.DictReader(f)
-            fields = reader.fieldnames
-            for r in reader:
-                if (r.get('species') or '').strip() == old:
-                    r['species'] = new
-                    changed += 1
-                rows.append(r)
+    tables = {}                                    # file -> (columns, rows, rows changed)
+    for path in (atlas.CURATION, atlas.CURATION.with_name('curation_claude.csv')):
+        if path.exists():
+            with open(path, encoding='utf-8-sig', newline='') as f:
+                reader = csv.DictReader(f)
+                rows, changed = [], 0
+                for r in reader:
+                    if (r.get('species') or '').strip() == old:
+                        r['species'] = new
+                        changed += 1
+                    rows.append(r)
+                tables[path] = (reader.fieldnames, rows, changed)
 
     check = atlas.read_json(atlas.PROJ / 'data' / 'species_check.json', {})
     if old in check:
         check[new] = check.pop(old)
 
-    print('%s -> %s: species page, synonyms (old name kept as synonym), %d rows of curation.csv'
-          % (old, new, changed))
+    print('%s -> %s: species page, synonyms (old name kept as synonym), ' % (old, new)
+          + ', '.join('%d rows of %s' % (t[2], path.name) for path, t in tables.items()))
     if args.dry_run:
         print('dry run: nothing written')
         return
     atlas.save_species(html, species, eq, end)
     atlas.write_json(atlas.SYNONYMS, syn)
-    if rows:
-        with open(atlas.CURATION, 'w', encoding='utf-8', newline='') as f:
-            w = csv.DictWriter(f, fieldnames=fields)
-            w.writeheader()
-            w.writerows(rows)
+    for path, (fields, rows, changed) in tables.items():
+        if changed:
+            with open(path, 'w', encoding='utf-8', newline='') as f:
+                w = csv.DictWriter(f, fieldnames=fields)
+                w.writeheader()
+                w.writerows(rows)
     if check:
         atlas.write_json(atlas.PROJ / 'data' / 'species_check.json', check)
     print('done. At the next update (python update_atlas.py) the papers are searched and assigned again with the new name.')
