@@ -3,18 +3,19 @@
 | | before | after |
 |---|---:|---:|
 | species | 929 | 929 |
-| papers on species pages | 15866 | 15358 |
-| species-paper links | 17609 | 16606 |
+| papers on species pages | 15358 | 15359 |
+| species-paper links | 16606 | 16607 |
 | recordings | 5812 | 5812 |
 | species with recordings | 772 | 772 |
 | species with a chosen photo | 0 | 0 |
 | species with videos | 0 | 0 |
 
-**New papers found:** 0 (on a species page: 0)
+**New papers found:** 0 (on a species page: 1)
+- A flexible communicator: Social call repertoire of Savi’s pipistrelle, Hypsugo savii (2017) *Hypsugo savii*
 
-**Species-paper links:** 1047 added, 2050 removed (`reports/attribution_changes.csv`)
+**Species-paper links:** 1 added, 0 removed (`reports/attribution_changes.csv`)
 
-**All papers:** species 15358, offtopic 5693, general 4808, unconfirmed 2281, removed 9
+**All papers:** species 15359, offtopic 5693, general 4808, unconfirmed 2281, removed 9
 
 pending = waiting for the full abstract; general = about communication but naming no atlas species (Literature page only); offtopic = not about communication.
 
