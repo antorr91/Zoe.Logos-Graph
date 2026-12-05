@@ -1,7 +1,7 @@
 # Zoe.Logos-Graph
 
 **A comparative atlas of animal communication.**
-879 species · peer-reviewed papers updated every two weeks · an interactive knowledge graph.
+929 species · peer-reviewed papers updated every two weeks · an interactive knowledge graph.
 
 **The live site is available at:** https://antorr91.github.io/Zoe.Logos-Graph/outputs/index.html
 
@@ -17,7 +17,7 @@ As a researcher passionate about animal communication, I built this as a persona
 
 ## What the current repository covers so far
 
-- **879 species** across 9 zoological classes (Aves 359, Mammalia 219, Amphibia 122, Insecta 105, Actinopterygii 35, Reptilia 22, Cephalopoda 7, Malacostraca 6, Arachnida 4).
+- **929 species** across 9 zoological classes (Aves 369, Mammalia 245, Amphibia 122, Insecta 110, Actinopterygii 41, Reptilia 24, Cephalopoda 7, Malacostraca 7, Arachnida 4).
 - **Peer-reviewed papers**, each with a DOI and an open-access flag. Only journal articles are included; preprints are excluded. The current number is on the home page of the site.
 - **16 research themes** (vocal learning, referential signalling, syntax, dialects, echolocation, infrasound, alarm, cooperation, deception, multimodal signalling, parent-offspring communication, individual recognition, turn-taking, cultural transmission, emotion, and honest signalling).
 - **Recordings** from Xeno-Canto, iNaturalist and GBIF, with their original licences.
@@ -52,17 +52,17 @@ A paper is shown under a species when its title or abstract **names that species
 
 If something looks wrong during an update (for example a service is down and many papers would be lost), nothing is published and GitHub sends an e-mail about the failed run.
 
-**Manual decisions** go in `data/curation.csv` and always win:
-
-```
-doi,species,decision,note
-10.1242/jeb.030270,Amphiprion ocellaris,keep,checked by hand
-10.1186/s13293-024-00632-0,*,remove,not about communication
-```
-
-`*` as species removes the paper from the whole atlas. Other names for a species (old scientific names, English names) go in `data/synonyms.json`.
-
 How the species are chosen, how papers are found and assigned, and how often the assignment is right are described in [METHODS.md](METHODS.md).
+
+---
+
+## How to cite
+
+If you use Zoe.Logos-Graph in your work, please cite it as
+
+> Torrisi, A. M. C. (2026). *Zoe.Logos-Graph: A comparative atlas of animal communication* (Version 1.0.0) [Software and data]. Zenodo. https://doi.org/10.5281/zenodo.XXXXXXX
+
+The DOI above always points to the latest version. Each release also has its own DOI, listed on the Zenodo page. Citation metadata are in [CITATION.cff](CITATION.cff).
 
 ---
 
@@ -70,10 +70,12 @@ How the species are chosen, how papers are found and assigned, and how often the
 
 **Antonella Torrisi**
 Centre for Digital Music · Queen Mary University of London
-a.m.c.torrisi@qmul.ac.uk
+antonellatorr91@gmail.com
 
 ## License
 
-- **Code**: MIT License
+- **Code**: MIT License (see [LICENSE](LICENSE))
 - **Curated annotations and graph structure**: CC BY 4.0
 - **Audio recordings**: retain the original licenses of their source archives (Xeno-Canto, iNaturalist, GBIF and others).
+- **Photos and videos**: retain the licenses of their authors, shown next to each item.
+- **Paper metadata and abstracts**: bibliographic metadata come from OpenAlex (CC0). Abstracts (from OpenAlex, Europe PMC and Crossref) remain the property of their publishers and are included only for search and indexing.

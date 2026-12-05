@@ -1,0 +1,37 @@
+{
+  "title": "Zoe.Logos-Graph: A comparative atlas of animal communication",
+  "upload_type": "software",
+  "description": "<p>Zoe.Logos-Graph is an open, interactive atlas of animal communication. It links 929 species across nine zoological classes to the vocalisations they produce, the contexts in which those occur, the communicative functions they serve, and the peer-reviewed studies that document them, with openly licensed recordings from Xeno-Canto, iNaturalist and GBIF.</p><p>The record contains the code that builds and updates the atlas every two weeks, the curated data (species, paper archive, species-paper assignments and their manual and title-and-abstract checks) and the static website. The method is described in METHODS.md.</p><p>Live site: <a href=\"https://antorr91.github.io/Zoe.Logos-Graph/outputs/index.html\">https://antorr91.github.io/Zoe.Logos-Graph/outputs/index.html</a></p>",
+  "creators": [
+    {
+      "name": "Torrisi, Antonella Maria Cristina",
+      "affiliation": "Centre for Digital Music, Queen Mary University of London"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "bioacoustics",
+    "animal communication",
+    "knowledge graph",
+    "comparative cognition",
+    "vocal learning",
+    "zoosemiotics",
+    "open science",
+    "literature atlas"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/antorr91/Zoe.Logos-Graph",
+      "relation": "isSupplementTo",
+      "resource_type": "software"
+    },
+    {
+      "identifier": "https://antorr91.github.io/Zoe.Logos-Graph/outputs/index.html",
+      "relation": "isDocumentedBy",
+      "resource_type": "other"
+    }
+  ],
+  "notes": "Code under the MIT License. Curated annotations and graph structure under CC BY 4.0. Audio recordings, photos and videos keep the licences of their sources. Abstracts remain the property of their publishers and are included only for search and indexing.",
+  "version": "1.0.0",
+  "language": "eng"
+}

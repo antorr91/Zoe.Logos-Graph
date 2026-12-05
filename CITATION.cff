@@ -1,24 +1,26 @@
 cff-version: 1.2.0
-title: "Zoe.Logos-Graph: A comparative atlas of animal vocal communication"
+title: "Zoe.Logos-Graph: A comparative atlas of animal communication"
 message: "If you use this software, please cite it using the metadata from this file."
 type: software
 authors:
   - given-names: "Antonella Maria Cristina"
     family-names: "Torrisi"
-    email: a.m.c.torrisi@qmul.ac.uk
+    email: antonellatorr91@gmail.com
     affiliation: "Centre for Digital Music, Queen Mary University of London"
 repository-code: "https://github.com/antorr91/Zoe.Logos-Graph"
-url: "https://antorr91.github.io/Zoe.Logos-Graph/"
+url: "https://antorr91.github.io/Zoe.Logos-Graph/outputs/index.html"
 abstract: >
   Zoe.Logos-Graph is an open, interactive knowledge resource that
-  integrates more than 750 species, peer-reviewed studies updated
+  integrates 929 species, peer-reviewed studies updated
   every two weeks, and openly licensed recordings into a navigable
   knowledge graph of animal communication. It supports cross-species
-  comparison across seven zoological classes and 16 research themes, including vocal
+  comparison across nine zoological classes and 16 research themes, including vocal
   learning, referential signalling, syntax, dialects, and
   communicative function. Community detection on a weighted
   species-trait projection reveals emergent clusters of functionally
   similar species. Audio comes from Xeno-Canto, iNaturalist and GBIF.
+  Paper metadata come from OpenAlex; abstracts remain the property of
+  their publishers.
 keywords:
   - bioacoustics
   - animal communication
@@ -28,5 +30,5 @@ keywords:
   - zoosemiotics
   - open science
 license: MIT
-version: "1.1.0"
-date-released: "2026-11-12"
+version: "1.0.0"
+date-released: "2026-12-05"

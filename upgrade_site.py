@@ -536,6 +536,21 @@ def confident_text():
     ])
 
 
+def version_label():
+    """December 2026: the first archived release is v1.0 (Zenodo), so every page says v1.0"""
+    pairs = [('<span class="logo-sub">v1.1</span>', '<span class="logo-sub">v1.0</span>'),
+             ('Zoe.Logos-Graph v1.1', 'Zoe.Logos-Graph v1.0'),
+             ('Zoe.Logos-Graph · v1.1 ·', 'Zoe.Logos-Graph · v1.0 ·')]
+    for path in sorted(OUT.glob('*.html')):
+        h = path.read_text(encoding='utf-8')
+        new = h
+        for old, rep in pairs:
+            new = new.replace(old, rep)
+        if new != h:
+            path.write_text(new, encoding='utf-8')
+            done.append(path.name + ' (v1.0)')
+
+
 def recordings_only():
     """species with recordings but no study of their communication found yet: a label on the
     card and on the page, a filter, and an explanation in the evidence tab"""
@@ -892,6 +907,7 @@ if __name__ == '__main__':
     two_levels()
     check_texts()
     confident_text()
+    version_label()
     recordings_only()
     media_resources()
     tidy_taxonomy()
