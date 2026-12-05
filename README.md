@@ -1,5 +1,7 @@
 # Zoe.Logos-Graph
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24867090.svg)](https://doi.org/10.5281/zenodo.24867090)
+
 **A comparative atlas of animal communication.**
 929 species · peer-reviewed papers updated every two weeks · an interactive knowledge graph.
 
@@ -60,9 +62,9 @@ How the species are chosen, how papers are found and assigned, and how often the
 
 If you use Zoe.Logos-Graph in your work, please cite it as
 
-> Torrisi, A. M. C. (2026). *Zoe.Logos-Graph: A comparative atlas of animal communication* (Version 1.0.0) [Software and data]. Zenodo. https://doi.org/10.5281/zenodo.XXXXXXX
+> Torrisi, A. M. C. (2026). *Zoe.Logos-Graph: A comparative atlas of animal communication* (Version 1.0.0) [Software and data]. Zenodo. https://doi.org/10.5281/zenodo.24867090
 
-The DOI above always points to the latest version. Each release also has its own DOI, listed on the Zenodo page. Citation metadata are in [CITATION.cff](CITATION.cff).
+This DOI refers to version 1.0.0. Later versions, and a DOI that covers all of them, are listed on the Zenodo page. Citation metadata are in [CITATION.cff](CITATION.cff).
 
 ---
 
